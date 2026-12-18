@@ -1,0 +1,119 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: singularity-os
+  namespace: singularity-os
+  labels:
+    app.kubernetes.io/name: singularity-os
+    app.kubernetes.io/version: "1.0.0"
+    app.kubernetes.io/part-of: singularity-os
+spec:
+  replicas: 2
+  revisionHistoryLimit: 5
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: singularity-os
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: singularity-os
+        app.kubernetes.io/version: "1.0.0"
+        app.kubernetes.io/part-of: singularity-os
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      imagePullSecrets:
+        - name: harbor-pull-secret
+      containers:
+        - name: gateway
+          # Replace with internal Harbor registry mirror tag built by Jenkins
+          image: harbor.internal.example/platform/singularity-os:1.0.0
+          imagePullPolicy: IfNotPresent
+          command: ["python", "-m", "singularity.cli", "serve"]
+          args:
+            - "--host"
+            - "0.0.0.0"
+            - "--port"
+            - "8080"
+            - "--db"
+            - "$(SQLITE_DB_PATH)"
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+          envFrom:
+            - configMapRef:
+                name: singularity-os-config
+          env:
+            # Secret values MUST be provisioned externally (Vault / ESO / sealed-secrets);
+            # zero Secret manifests or literal credentials are committed to Git.
+            - name: SINGULARITY_JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: singularity-os-secret
+                  key: jwt-secret
+            - name: SINGULARITY_WEBHOOK_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: singularity-os-secret
+                  key: webhook-secret
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          resources:
+            requests:
+              cpu: 100m
+              memory: 192Mi
+            limits:
+              cpu: 1000m
+              memory: 768Mi
+          startupProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 2
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 12
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 20
+            timeoutSeconds: 3
+            failureThreshold: 3
+          volumeMounts:
+            - name: data-vol
+              mountPath: /data
+            - name: tmp-vol
+              mountPath: /tmp
+      volumes:
+        # Reference blueprint only: for multi-replica production replace per-pod SQLite
+        # emptyDir with shared MySQL PXC / PostgreSQL + ClickHouse backend.
+        - name: data-vol
+          emptyDir: {}
+        - name: tmp-vol
+          emptyDir: {}

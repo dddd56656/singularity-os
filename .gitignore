@@ -1,0 +1,45 @@
+# Python bytecode & packaging
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+dist/
+build/
+.venv/
+venv/
+
+# Runtime SQLite & generated artifacts
+*.db
+*.db-wal
+*.db-shm
+*.eml
+*.pptx
+.singularity_out/
+.demo_out/
+demo_output/
+outputs/
+output/
+models/
+var/
+
+# Secrets & local environment
+.env
+.env.*
+*.pem
+*.key
+
+# Rust build artifacts
+infra/rust_ext/target/
+
+# ROS 2 build artifacts
+ros2_bridge/ros2_ws/build/
+ros2_bridge/ros2_ws/install/
+ros2_bridge/ros2_ws/log/
+
+# Logs & OS noise
+*.log
+Thumbs.db
+.DS_Store

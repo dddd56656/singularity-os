@@ -1,0 +1,22 @@
+# Goal: execute a multi-waypoint patrol and optional visual inspection routine
+geometry_msgs/PoseStamped[] waypoints
+string[] target_labels
+float32 inspect_dwell_sec
+int32 loop_count
+bool require_target_detection
+---
+# Result
+bool success
+int32 completed_waypoints
+string[] detected_labels
+float32 total_distance_m
+float32 elapsed_sec
+string summary
+---
+# Feedback
+int32 current_waypoint_index
+int32 current_loop
+# Phase: navigating | inspecting | visual_aligning | returning_home | estop
+string phase
+float32 distance_remaining_m
+string last_detection_label

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  CycloneDDS profile for reliable WiFi image & telemetry transport with OriginBot RDK X5.
+  IMPORTANT:
+    1. Export on BOTH robot and PC:
+         export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+         export CYCLONEDDS_URI=file:///path/to/cyclonedds_profile.xml
+    2. Replace "auto" below with each machine's real NIC name from `ifconfig`
+       (e.g., wlan0 on OriginBot RDK X5; ens33, enp0s3, or wlan0 on PC).
+       Do NOT copy a different machine's interface name blindly.
+-->
+<CycloneDDS xmlns="https://cdds.io/config"
+            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+            xsi:schemaLocation="https://cdds.io/config https://raw.githubusercontent.com/eclipse-cyclonedds/cyclonedds/master/etc/cyclonedds.xsd">
+  <Domain id="any">
+    <General>
+      <Interfaces>
+        <NetworkInterface name="auto" priority="default" multicast="default"/>
+      </Interfaces>
+      <AllowMulticast>default</AllowMulticast>
+      <MaxMessageSize>65500B</MaxMessageSize>
+    </General>
+    <Internal>
+      <SocketReceiveBufferSize min="10MB"/>
+    </Internal>
+  </Domain>
+</CycloneDDS>

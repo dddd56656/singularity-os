@@ -1,0 +1,165 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      run_ros2_build:
+        description: "Run optional ROS 2 Jazzy colcon build & pytest job"
+        type: boolean
+        default: false
+      run_rust_tests:
+        description: "Run optional Rust singularity_rs cargo test job"
+        type: boolean
+        default: true
+
+env:
+  PYTHONDONTWRITEBYTECODE: "1"
+
+jobs:
+  python-ci:
+    name: Test, Demo & Truth-Gate (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12"]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install optional runtime and validation dependencies
+        run: python -m pip install --upgrade pip "numpy>=1.26" "pyyaml>=6.0" "pypdf>=4.0"
+
+      - name: Bytecode compile check
+        run: python -m compileall -q singularity tests infra
+
+      - name: Run unit and integration test suite
+        run: python -m unittest discover -s tests -p "test_*.py" -v
+
+      - name: Run end-to-end singularity-os demo
+        run: python -m singularity.cli demo --out /tmp/singularity_ci_demo
+
+      - name: Truth-Gate self-certification
+        run: python -m singularity.cli truth-audit --strict
+
+      - name: Validate GPU fine-tune config (CPU dry-run)
+        run: >
+          python infra/gpu_finetune/train_unsloth_qlora.py
+          --config infra/gpu_finetune/qlora_llama32_3b.yaml
+          --dry-run
+
+      - name: Validate infra YAML, JSON, Python AST, and shell scripts
+        run: |
+          python - <<'PY'
+          import ast, json, pathlib, yaml
+
+          yaml_files = [
+              *pathlib.Path("infra/k8s").glob("*.yaml"),
+              pathlib.Path("infra/helm/singularity-chart/Chart.yaml"),
+              pathlib.Path("infra/helm/singularity-chart/values.yaml"),
+              pathlib.Path("infra/docker/docker-compose.yml"),
+              pathlib.Path("infra/gpu_finetune/qlora_llama32_3b.yaml"),
+              *pathlib.Path(".github/workflows").glob("*.yml"),
+          ]
+          for p in yaml_files:
+              yaml.safe_load(p.read_text(encoding="utf-8"))
+
+          json.loads(pathlib.Path("infra/datax_job_example.json").read_text(encoding="utf-8"))
+
+          for p in pathlib.Path("infra").rglob("*.py"):
+              ast.parse(p.read_text(encoding="utf-8"), filename=str(p))
+
+          print(f"Validated {len(yaml_files)} YAML, 1 JSON, and all infra Python files.")
+          PY
+          bash -n infra/gpu_finetune/export_gguf_and_ollama.sh
+
+  helm-lint:
+    name: Helm Chart Lint & Render
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Helm
+        uses: azure/setup-helm@v4
+
+      - name: Lint and template Helm chart
+        run: |
+          helm lint infra/helm/singularity-chart
+          helm template singularity-os infra/helm/singularity-chart --namespace singularity-os >/dev/null
+
+  rust-ext:
+    name: Optional Rust PyO3 Core Tests
+    if: github.event_name != 'workflow_dispatch' || inputs.run_rust_tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra/rust_ext
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check and test pure-Rust core offline
+        run: |
+          cargo check --offline --all-targets
+          cargo test --offline
+
+  ros2-jazzy-edge:
+    name: Optional ROS 2 Jazzy Edge Bridge Build & Test
+    if: github.event_name == 'workflow_dispatch' && inputs.run_ros2_build
+    runs-on: ubuntu-latest
+    container:
+      image: ros:jazzy-ros-base
+    env:
+      DEBIAN_FRONTEND: noninteractive
+      RMW_IMPLEMENTATION: rmw_fastrtps_cpp
+      ROS_DOMAIN_ID: "42"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install ROS 2 Jazzy build and test packages
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            python3-colcon-common-extensions \
+            python3-pytest \
+            python3-yaml \
+            python3-opencv \
+            ros-jazzy-xacro \
+            ros-jazzy-joint-state-publisher \
+            ros-jazzy-cv-bridge \
+            ros-jazzy-rmw-cyclonedds-cpp \
+            liburdfdom-tools
+          rm -rf /var/lib/apt/lists/*
+
+      - name: Build 7-package ROS 2 workspace with colcon
+        working-directory: ros2_bridge/ros2_ws
+        shell: bash
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          colcon build --symlink-install
+
+      - name: Run pytest suite and custom interface checks
+        working-directory: ros2_bridge/ros2_ws
+        shell: bash
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          source install/setup.bash
+          python3 -m pytest src/patrol_core/test src/patrol_vision/test -v
+          ros2 interface show patrol_interfaces/msg/RobotStatus
+          ros2 interface show patrol_interfaces/msg/VisionDetection
+          ros2 interface show patrol_interfaces/srv/ComputeDistance
+          ros2 interface show patrol_interfaces/srv/SetActuator
+          ros2 interface show patrol_interfaces/srv/SetMode
+          ros2 interface show patrol_interfaces/action/PatrolInspect

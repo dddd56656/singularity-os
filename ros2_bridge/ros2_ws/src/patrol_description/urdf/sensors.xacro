@@ -1,0 +1,105 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!-- Exact sensor frames matching OriginBot URDF and REP-103 optical convention -->
+  <xacro:macro name="patrol_sensors" params="prefix:=''">
+
+    <!-- 2D LiDAR (YDLidar / Kruisee KRJ10 position from originbot.urdf) -->
+    <link name="${prefix}laser_link">
+      <visual>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <cylinder radius="0.031" length="0.022"/>
+        </geometry>
+        <material name="lidar_gold"/>
+      </visual>
+      <collision>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <cylinder radius="0.031" length="0.022"/>
+        </geometry>
+      </collision>
+      <inertial>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <mass value="0.065"/>
+        <inertia
+          ixx="2.04e-5" ixy="0.0" ixz="0.0"
+          iyy="3.07e-5" iyz="0.0"
+          izz="4.97e-5"/>
+      </inertial>
+    </link>
+
+    <joint name="${prefix}laser_joint" type="fixed">
+      <origin xyz="-0.0093963 -0.00079002 0.099001" rpy="0 0 0"/>
+      <parent link="${prefix}base_link"/>
+      <child link="${prefix}laser_link"/>
+    </joint>
+
+    <!-- IMU link -->
+    <link name="${prefix}imu_link">
+      <visual>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <box size="0.020 0.020 0.008"/>
+        </geometry>
+        <material name="imu_blue"/>
+      </visual>
+      <inertial>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <mass value="0.010"/>
+        <inertia
+          ixx="1.0e-6" ixy="0.0" ixz="0.0"
+          iyy="1.0e-6" iyz="0.0"
+          izz="1.0e-6"/>
+      </inertial>
+    </link>
+
+    <joint name="${prefix}imu_joint" type="fixed">
+      <origin xyz="0.0 0.0 0.020" rpy="0 0 0"/>
+      <parent link="${prefix}base_link"/>
+      <child link="${prefix}imu_link"/>
+    </joint>
+
+    <!-- Forward RGB camera (exact originbot.urdf mount) -->
+    <link name="${prefix}camera_link">
+      <visual>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <box size="0.025 0.048 0.028"/>
+        </geometry>
+        <material name="sensor_black"/>
+      </visual>
+      <collision>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <box size="0.025 0.048 0.028"/>
+        </geometry>
+      </collision>
+      <inertial>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <mass value="0.015"/>
+        <inertia
+          ixx="2.0e-6" ixy="0.0" ixz="0.0"
+          iyy="2.0e-6" iyz="0.0"
+          izz="2.0e-6"/>
+      </inertial>
+    </link>
+
+    <joint name="${prefix}camera_joint" type="fixed">
+      <origin xyz="0.10946 0.0 0.024159" rpy="0 0 0"/>
+      <parent link="${prefix}base_link"/>
+      <child link="${prefix}camera_link"/>
+    </joint>
+
+    <!-- REP-103 optical frame: +Z forward, +X right, +Y down -->
+    <link name="${prefix}camera_optical_frame"/>
+
+    <joint name="${prefix}camera_optical_joint" type="fixed">
+      <origin xyz="0 0 0" rpy="${-M_PI / 2.0} 0 ${-M_PI / 2.0}"/>
+      <parent link="${prefix}camera_link"/>
+      <child link="${prefix}camera_optical_frame"/>
+    </joint>
+
+  </xacro:macro>
+
+</robot>

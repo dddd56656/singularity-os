@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: singularity-os
+  labels:
+    app.kubernetes.io/name: singularity-os
+    app.kubernetes.io/part-of: singularity-os
+    environment: production
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/warn: restricted

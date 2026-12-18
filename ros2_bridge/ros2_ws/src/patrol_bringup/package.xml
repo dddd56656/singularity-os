@@ -1,0 +1,31 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>patrol_bringup</name>
+  <version>0.1.0</version>
+  <description>Unified bringup, hardware profiles (mock/sim/real OriginBot/ros2_control), CycloneDDS profile, and dual-distro rosbag2 recording for patrol_bot.</description>
+  <maintainer email="dev@patrol-bot.local">patrol_bot maintainers</maintainer>
+  <license>Apache-2.0</license>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+
+  <exec_depend>patrol_interfaces</exec_depend>
+  <exec_depend>patrol_description</exec_depend>
+  <exec_depend>patrol_gazebo</exec_depend>
+  <exec_depend>patrol_navigation</exec_depend>
+  <exec_depend>patrol_core</exec_depend>
+  <exec_depend>patrol_vision</exec_depend>
+  <exec_depend>robot_state_publisher</exec_depend>
+  <exec_depend>xacro</exec_depend>
+  <exec_depend>rviz2</exec_depend>
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+  <exec_depend>rosbag2_py</exec_depend>
+
+  <test_depend>ament_lint_auto</test_depend>
+  <test_depend>ament_lint_common</test_depend>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>

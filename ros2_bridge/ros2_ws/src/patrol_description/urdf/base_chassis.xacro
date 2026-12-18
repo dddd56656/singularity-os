@@ -1,0 +1,151 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!-- Common materials -->
+  <material name="originbot_green">
+    <color rgba="0.0 0.38 0.14 1.0"/>
+  </material>
+  <material name="wheel_gray">
+    <color rgba="0.25 0.25 0.28 1.0"/>
+  </material>
+  <material name="sensor_black">
+    <color rgba="0.08 0.08 0.10 1.0"/>
+  </material>
+  <material name="lidar_gold">
+    <color rgba="0.92 0.72 0.18 1.0"/>
+  </material>
+  <material name="caster_silver">
+    <color rgba="0.72 0.74 0.78 1.0"/>
+  </material>
+  <material name="imu_blue">
+    <color rgba="0.15 0.45 0.85 1.0"/>
+  </material>
+
+  <!-- Inertial helper macros -->
+  <xacro:macro name="box_inertial" params="m x y z ox:=0 oy:=0 oz:=0">
+    <inertial>
+      <origin xyz="${ox} ${oy} ${oz}" rpy="0 0 0"/>
+      <mass value="${m}"/>
+      <inertia
+        ixx="${m * (y * y + z * z) / 12.0}" ixy="0.0" ixz="0.0"
+        iyy="${m * (x * x + z * z) / 12.0}" iyz="0.0"
+        izz="${m * (x * x + y * y) / 12.0}"/>
+    </inertial>
+  </xacro:macro>
+
+  <xacro:macro name="cylinder_inertial_y" params="m r h">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="${m}"/>
+      <inertia
+        ixx="${m * (3.0 * r * r + h * h) / 12.0}" ixy="0.0" ixz="0.0"
+        iyy="${m * r * r / 2.0}" iyz="0.0"
+        izz="${m * (3.0 * r * r + h * h) / 12.0}"/>
+    </inertial>
+  </xacro:macro>
+
+  <xacro:macro name="sphere_inertial" params="m r">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="${m}"/>
+      <inertia
+        ixx="${2.0 * m * r * r / 5.0}" ixy="0.0" ixz="0.0"
+        iyy="${2.0 * m * r * r / 5.0}" iyz="0.0"
+        izz="${2.0 * m * r * r / 5.0}"/>
+    </inertial>
+  </xacro:macro>
+
+  <!-- Wheel macro (axis along Y, cylinder rotated pi/2 about X) -->
+  <xacro:macro name="drive_wheel" params="prefix side y_sign">
+    <link name="${prefix}${side}_wheel_link">
+      <visual>
+        <origin xyz="0 0 0" rpy="${M_PI / 2.0} 0 0"/>
+        <geometry>
+          <cylinder radius="${wheel_radius}" length="${wheel_width}"/>
+        </geometry>
+        <material name="wheel_gray"/>
+      </visual>
+      <collision>
+        <origin xyz="0 0 0" rpy="${M_PI / 2.0} 0 0"/>
+        <geometry>
+          <cylinder radius="${wheel_radius}" length="${wheel_width}"/>
+        </geometry>
+      </collision>
+      <xacro:cylinder_inertial_y m="0.047" r="${wheel_radius}" h="${wheel_width}"/>
+    </link>
+
+    <joint name="${prefix}${side}_wheel_joint" type="continuous">
+      <origin xyz="${wheel_joint_x} ${y_sign * wheel_joint_y} ${wheel_joint_z}" rpy="0 0 0"/>
+      <parent link="${prefix}base_link"/>
+      <child link="${prefix}${side}_wheel_link"/>
+      <axis xyz="0 1 0"/>
+      <dynamics damping="0.01" friction="0.01"/>
+    </joint>
+  </xacro:macro>
+
+  <!-- Main OriginBot-aligned chassis macro -->
+  <xacro:macro name="patrol_base_chassis" params="prefix:=''">
+    <!-- Ground projection frame (no inertia per KDL convention) -->
+    <link name="${prefix}base_footprint"/>
+
+    <joint name="${prefix}base_joint" type="fixed">
+      <origin xyz="0 0 ${base_footprint_to_base_z}" rpy="0 0 0"/>
+      <parent link="${prefix}base_footprint"/>
+      <child link="${prefix}base_link"/>
+    </joint>
+
+    <!-- Main body link (SolidWorks OriginBot CoM & geometry aligned) -->
+    <link name="${prefix}base_link">
+      <visual>
+        <origin xyz="0.012 0 0.012" rpy="0 0 0"/>
+        <geometry>
+          <box size="${base_length} ${base_width} ${base_height}"/>
+        </geometry>
+        <material name="originbot_green"/>
+      </visual>
+      <visual>
+        <origin xyz="-0.010 0 0.062" rpy="0 0 0"/>
+        <geometry>
+          <box size="0.115 0.084 0.016"/>
+        </geometry>
+        <material name="sensor_black"/>
+      </visual>
+      <collision>
+        <origin xyz="0.012 0 0.012" rpy="0 0 0"/>
+        <geometry>
+          <box size="${base_length} ${base_width} ${base_height}"/>
+        </geometry>
+      </collision>
+      <xacro:box_inertial m="0.85" x="${base_length}" y="${base_width}" z="${base_height}" ox="-0.004" oy="-0.0006" oz="0.0038"/>
+    </link>
+
+    <!-- Left and right drive wheels (wheel_separation = 2 * 0.0539 = 0.1078 m) -->
+    <xacro:drive_wheel prefix="${prefix}" side="left" y_sign="1.0"/>
+    <xacro:drive_wheel prefix="${prefix}" side="right" y_sign="-1.0"/>
+
+    <!-- Rear support caster wheel (flush on z=0) -->
+    <link name="${prefix}caster_link">
+      <visual>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <sphere radius="${caster_radius}"/>
+        </geometry>
+        <material name="caster_silver"/>
+      </visual>
+      <collision>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <sphere radius="${caster_radius}"/>
+        </geometry>
+      </collision>
+      <xacro:sphere_inertial m="0.03" r="${caster_radius}"/>
+    </link>
+
+    <joint name="${prefix}caster_joint" type="fixed">
+      <origin xyz="${caster_joint_x} 0 ${caster_joint_z}" rpy="0 0 0"/>
+      <parent link="${prefix}base_link"/>
+      <child link="${prefix}caster_link"/>
+    </joint>
+  </xacro:macro>
+
+</robot>

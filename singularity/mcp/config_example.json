@@ -1,0 +1,24 @@
+{
+  "mcpServers": {
+    "singularity-os": {
+      "command": "python",
+      "args": [
+        "-m",
+        "singularity.mcp.server",
+        "--db",
+        "./singularity_state.db"
+      ],
+      "env": {
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "PYTHONIOENCODING": "utf-8",
+        "PYTHONUTF8": "1"
+      }
+    }
+  },
+  "_notes": {
+    "clients": "Ready to paste into Claude Desktop (claude_desktop_config.json), Cursor (.cursor/mcp.json), or Antigravity MCP config.",
+    "cli_alternative": "If your checkout exposes singularity.cli, you may also run: [\"-m\", \"singularity.cli\", \"--db\", \"./singularity_state.db\", \"mcp-stdio\"]",
+    "transport": "stdio (UTF-8 NDJSON JSON-RPC 2.0, BOM-safe for Windows PowerShell pipes)",
+    "protocolVersion": "2024-11-05"
+  }
+}

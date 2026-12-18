@@ -1,0 +1,332 @@
+# Unified multi-service enterprise blueprint for singularity-os.
+# Single-host evaluation does NOT need Docker — run `python -m singularity.cli demo` or `serve` directly.
+#
+# Profile usage examples (from repo root):
+#   docker compose -f infra/docker/docker-compose.yml up -d                       # core singularity-os only
+#   docker compose -f infra/docker/docker-compose.yml --profile scale up -d       # + Redis, Celery OCR, Neo4j
+#   docker compose -f infra/docker/docker-compose.yml --profile gpu up -d         # + Ollama local LLM
+#   docker compose -f infra/docker/docker-compose.yml --profile lakehouse up -d   # + Kafka KRaft, ClickHouse, Superset
+#   docker compose -f infra/docker/docker-compose.yml --profile pxc up -d         # + 3-node MySQL PXC HA cluster
+#
+# Set real credentials in `.env` before starting optional profiles (never commit `.env` to Git!).
+
+name: singularity-os-blueprint
+
+services:
+  # ---- Core Control Plane (always enabled) ----
+  singularity-os:
+    build:
+      context: ../..
+      dockerfile: infra/docker/Dockerfile
+      target: ${SINGULARITY_IMAGE_TARGET:-slim}
+    container_name: singularity-os
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      APP_ENV: ${APP_ENV:-production}
+      SQLITE_DB_PATH: /data/singularity.db
+      SINGULARITY_JWT_SECRET: ${SINGULARITY_JWT_SECRET:-change-me-in-env-min-32-chars}
+      SINGULARITY_WEBHOOK_SECRET: ${SINGULARITY_WEBHOOK_SECRET:-change-me-in-env}
+      REDIS_ADDR: redis:6379
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      CLICKHOUSE_ADDR: http://clickhouse:8123
+      NEO4J_BOLT_URI: bolt://neo4j:7687
+      OLLAMA_URL: http://ollama:11434
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5:3b}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+    volumes:
+      - singularity_data:/data
+    networks:
+      - singularity-net
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=3).read()"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  # ---- Scale Profile: Redis + Celery OCR Worker + Neo4j ----
+  redis:
+    image: redis:7.4-alpine
+    container_name: singularity-redis
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - singularity-net
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    profiles: ["scale"]
+
+  celery-worker:
+    build:
+      context: ../..
+      dockerfile: infra/docker/Dockerfile
+      target: full
+    container_name: singularity-celery-worker
+    command: ["celery", "-A", "infra.celery_worker:celery_app", "worker", "--loglevel=info", "--concurrency=2"]
+    environment:
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/1
+      SINGULARITY_OCR_BACKEND: ${SINGULARITY_OCR_BACKEND:-mock}
+    volumes:
+      - singularity_data:/data
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks:
+      - singularity-net
+    profiles: ["scale"]
+
+  neo4j:
+    image: neo4j:5-community
+    container_name: singularity-neo4j
+    ports:
+      - "7474:7474"
+      - "7687:7687"
+    environment:
+      NEO4J_AUTH: ${NEO4J_AUTH:?set NEO4J_AUTH in .env (e.g. neo4j/strong_password)}
+    volumes:
+      - neo4j_data:/data
+      - singularity_data:/var/lib/neo4j/import:ro
+    networks:
+      - singularity-net
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:7474 || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 6
+    profiles: ["scale"]
+
+  # ---- GPU Profile: Local Ollama Inference ----
+  ollama:
+    image: ollama/ollama:latest
+    container_name: singularity-ollama
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    networks:
+      - singularity-net
+    profiles: ["gpu"]
+
+  # ---- Lakehouse Profile: Kafka KRaft + ClickHouse + Superset ----
+  kafka:
+    image: apache/kafka:3.9.0
+    container_name: singularity-kafka
+    ports:
+      - "9092:9092"
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      CLUSTER_ID: "MkU3OEVBNTcwNTJENDM2Qk"
+    volumes:
+      - kafka_data:/tmp/kraft-combined-logs
+    networks:
+      - singularity-net
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+    profiles: ["lakehouse"]
+
+  clickhouse:
+    image: clickhouse/clickhouse-server:24.8
+    container_name: singularity-clickhouse
+    ports:
+      - "8123:8123"
+      - "9000:9000"
+    environment:
+      CLICKHOUSE_DB: singularity_lakehouse
+      CLICKHOUSE_USER: ${CLICKHOUSE_USER:-lakehouse}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:?set CLICKHOUSE_PASSWORD in .env}
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: 1
+    volumes:
+      - clickhouse_data:/var/lib/clickhouse
+      - ../sql/clickhouse_ddl.sql:/docker-entrypoint-initdb.d/01_init.sql:ro
+    ulimits:
+      nofile:
+        soft: 262144
+        hard: 262144
+    networks:
+      - singularity-net
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8123/ping | grep -q Ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    profiles: ["lakehouse"]
+
+  superset:
+    image: apache/superset:4.1.1
+    container_name: singularity-superset
+    ports:
+      - "8088:8088"
+    environment:
+      SUPERSET_SECRET_KEY: ${SUPERSET_SECRET_KEY:?set SUPERSET_SECRET_KEY in .env}
+      SUPERSET_LOAD_EXAMPLES: "no"
+    depends_on:
+      clickhouse:
+        condition: service_healthy
+    volumes:
+      - superset_home:/app/superset_home
+    networks:
+      - singularity-net
+    command:
+      - /bin/sh
+      - -c
+      - |
+        superset db upgrade &&
+        superset fab create-admin --username admin --firstname Admin --lastname User --email admin@example.local --password "${SUPERSET_ADMIN_PASSWORD:?set SUPERSET_ADMIN_PASSWORD in .env}" || true &&
+        superset init &&
+        gunicorn -w 2 -k gthread --threads 4 -b 0.0.0.0:8088 "superset.app:create_app()"
+    profiles: ["lakehouse"]
+
+  # ---- PXC HA Profile: 3-Node Percona XtraDB Cluster 8.0 ----
+  pxc-node1:
+    image: percona/percona-xtradb-cluster:8.0
+    container_name: singularity-pxc-node1
+    hostname: pxc-node1
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${PXC_ROOT_PASSWORD:?set PXC_ROOT_PASSWORD in .env}
+      CLUSTER_NAME: singularity-pxc-cluster
+      XTRABACKUP_PASSWORD: ${PXC_XTRABACKUP_PASSWORD:?set PXC_XTRABACKUP_PASSWORD in .env}
+      CLUSTER_JOIN: ""
+    command:
+      - --wsrep-node-address=pxc-node1
+      - --wsrep-cluster-address=gcomm://
+      - --wsrep-sst-method=xtrabackup-v2
+      - --pxc-strict-mode=ENFORCING
+      - --binlog-format=ROW
+      - --default-storage-engine=InnoDB
+      - --innodb-autoinc-lock-mode=2
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    ports:
+      - "127.0.0.1:33061:3306"
+    volumes:
+      - pxc_node1_data:/var/lib/mysql
+    networks:
+      - singularity-net
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - mysqladmin ping -h 127.0.0.1 -uroot -p"$${MYSQL_ROOT_PASSWORD}" --silent && mysql -N -uroot -p"$${MYSQL_ROOT_PASSWORD}" -e "SHOW STATUS LIKE 'wsrep_local_state_comment';" | grep -q "Synced"
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+    profiles: ["pxc"]
+
+  pxc-node2:
+    image: percona/percona-xtradb-cluster:8.0
+    container_name: singularity-pxc-node2
+    hostname: pxc-node2
+    restart: unless-stopped
+    depends_on:
+      pxc-node1:
+        condition: service_healthy
+    environment:
+      MYSQL_ROOT_PASSWORD: ${PXC_ROOT_PASSWORD:?set PXC_ROOT_PASSWORD in .env}
+      CLUSTER_NAME: singularity-pxc-cluster
+      XTRABACKUP_PASSWORD: ${PXC_XTRABACKUP_PASSWORD:?set PXC_XTRABACKUP_PASSWORD in .env}
+      CLUSTER_JOIN: pxc-node1
+    command:
+      - --wsrep-node-address=pxc-node2
+      - --wsrep-sst-method=xtrabackup-v2
+      - --pxc-strict-mode=ENFORCING
+      - --binlog-format=ROW
+      - --default-storage-engine=InnoDB
+      - --innodb-autoinc-lock-mode=2
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    ports:
+      - "127.0.0.1:33062:3306"
+    volumes:
+      - pxc_node2_data:/var/lib/mysql
+    networks:
+      - singularity-net
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - mysqladmin ping -h 127.0.0.1 -uroot -p"$${MYSQL_ROOT_PASSWORD}" --silent && mysql -N -uroot -p"$${MYSQL_ROOT_PASSWORD}" -e "SHOW STATUS LIKE 'wsrep_local_state_comment';" | grep -q "Synced"
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 90s
+    profiles: ["pxc"]
+
+  pxc-node3:
+    image: percona/percona-xtradb-cluster:8.0
+    container_name: singularity-pxc-node3
+    hostname: pxc-node3
+    restart: unless-stopped
+    depends_on:
+      pxc-node1:
+        condition: service_healthy
+      pxc-node2:
+        condition: service_healthy
+    environment:
+      MYSQL_ROOT_PASSWORD: ${PXC_ROOT_PASSWORD:?set PXC_ROOT_PASSWORD in .env}
+      CLUSTER_NAME: singularity-pxc-cluster
+      XTRABACKUP_PASSWORD: ${PXC_XTRABACKUP_PASSWORD:?set PXC_XTRABACKUP_PASSWORD in .env}
+      CLUSTER_JOIN: pxc-node1,pxc-node2
+    command:
+      - --wsrep-node-address=pxc-node3
+      - --wsrep-sst-method=xtrabackup-v2
+      - --pxc-strict-mode=ENFORCING
+      - --binlog-format=ROW
+      - --default-storage-engine=InnoDB
+      - --innodb-autoinc-lock-mode=2
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    ports:
+      - "127.0.0.1:33063:3306"
+    volumes:
+      - pxc_node3_data:/var/lib/mysql
+    networks:
+      - singularity-net
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - mysqladmin ping -h 127.0.0.1 -uroot -p"$${MYSQL_ROOT_PASSWORD}" --silent && mysql -N -uroot -p"$${MYSQL_ROOT_PASSWORD}" -e "SHOW STATUS LIKE 'wsrep_local_state_comment';" | grep -q "Synced"
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 90s
+    profiles: ["pxc"]
+
+volumes:
+  singularity_data:
+  redis_data:
+  neo4j_data:
+  ollama_data:
+  kafka_data:
+  clickhouse_data:
+  superset_home:
+  pxc_node1_data:
+  pxc_node2_data:
+  pxc_node3_data:
+
+networks:
+  singularity-net:
+    driver: bridge

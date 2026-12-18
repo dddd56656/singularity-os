@@ -1,0 +1,27 @@
+vision_detector_node:
+  ros__parameters:
+    target_color: "red"
+    detect_line: false
+    enable_qr: true
+    enable_apriltag: true
+    target_hsv_lower: [0, 95, 45]
+    target_hsv_upper: [12, 255, 255]
+    line_hsv_lower: [0, 0, 0]
+    line_hsv_upper: [179, 100, 75]
+    roi_top_ratio: 0.0
+    roi_bottom_ratio: 1.0
+    line_roi_top_ratio: 0.56
+    publish_debug_image: true
+
+visual_servo_node:
+  ros__parameters:
+    enabled: false
+    kp_angular: 1.10
+    kd_angular: 0.18
+    kp_linear: 0.55
+    target_area_ratio: 0.16
+    line_cruise_vel: 0.14
+    deadband_x: 0.04
+    max_linear_vel: 0.22
+    max_angular_vel: 0.85
+    target_loss_timeout_sec: 0.40

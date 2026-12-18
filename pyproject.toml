@@ -1,0 +1,70 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "singularity-os"
+version = "1.0.0"
+description = "Self-Verifying Embodied Autonomy & Enterprise Trust Platform (pure Python stdlib core)"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [
+    { name = "苏炜炜", email = "sww1248002362@163.com" },
+]
+keywords = [
+    "ai-agent",
+    "digital-twin",
+    "anti-hallucination",
+    "lakehouse",
+    "rag",
+    "mcp",
+    "ros2",
+    "sqlite-wal",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+# Zero mandatory runtime dependencies: the full kernel, twin, lakehouse,
+# brain, truth-gate, MCP stdio server, and HTTP/Web Command Theater run on
+# pure Python 3.10+ stdlib.
+dependencies = []
+
+[project.optional-dependencies]
+pdf = ["pypdf>=4.0"]
+ml = ["numpy>=1.26"]
+api = ["pyyaml>=6.0"]
+# Live ROS 2 node execution (rclpy, nav_msgs, sensor_msgs, patrol_interfaces)
+# requires a sourced ROS 2 Jazzy/Humble workspace via apt + colcon; pure-Python
+# packet normalization and HMAC signing require only stdlib/PyYAML.
+ros2 = ["pyyaml>=6.0"]
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.6",
+    "pyyaml>=6.0",
+    "pypdf>=4.0",
+    "numpy>=1.26",
+]
+
+[project.scripts]
+singularity = "singularity.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["singularity*"]
+
+[tool.setuptools.package-data]
+singularity = ["static/*.html", "mcp/*.json"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

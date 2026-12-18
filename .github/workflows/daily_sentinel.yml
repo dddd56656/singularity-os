@@ -1,0 +1,27 @@
+name: Daily Sentinel Radar
+
+on:
+  schedule:
+    - cron: "0 1 * * *"
+  workflow_dispatch:
+
+jobs:
+  sentinel:
+    name: Run Sentinel Radar Digest
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Execute offline Sentinel cycle (no external credentials required)
+        env:
+          PYTHONDONTWRITEBYTECODE: "1"
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python -m singularity.cli demo --out /tmp/singularity_sentinel_out
+          python -m singularity.cli truth-audit --strict

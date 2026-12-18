@@ -1,0 +1,6 @@
+# Unified buzzer/LED actuator service (maps to OriginbotBuzzer + OriginbotLed on real OriginBot)
+bool buzzer_on
+bool led_on
+---
+bool success
+string message

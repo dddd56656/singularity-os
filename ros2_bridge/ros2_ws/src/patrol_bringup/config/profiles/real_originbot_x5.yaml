@@ -1,0 +1,50 @@
+# Hardware profile: OriginBot RDK X5 physical robot (Ubuntu 22.04 + ROS 2 Humble)
+# Match PC and robot ROS_DOMAIN_ID and enable rmw_cyclonedds_cpp with each host's real NIC.
+profile_name: real_originbot_x5
+mode: real
+ros_distro: humble
+use_sim_time: false
+use_ros2_control: false
+bag_storage: sqlite3
+rmw_implementation: rmw_cyclonedds_cpp
+
+robot:
+  name: originbot
+  base_frame: base_footprint
+  odom_frame: odom
+  map_frame: map
+  robot_radius: 0.14
+  wheel_separation: 0.1078
+  wheel_radius: 0.03425
+  # Course ch8 calibrated OriginBot factors (re-measure per robot using 1m + 360deg test!)
+  correct_factor_vx: 0.898
+  correct_factor_vth: 0.874
+
+originbot_driver:
+  package: originbot_bringup
+  launch_file: originbot.launch.py
+  port_name: ttyS1
+  use_lidar: true
+  use_imu: true
+  use_camera: true
+  pub_odom: true
+  auto_stop_on: true
+  native_status_topic: originbot_status
+  native_buzzer_service: originbot_buzzer
+  native_led_service: originbot_led
+
+safety:
+  max_linear_vel: 0.30
+  max_angular_vel: 1.00
+  auto_stop_on: true
+  auto_stop_timeout_sec: 0.5
+  min_obstacle_stop_dist: 0.22
+
+topics:
+  cmd_vel: /cmd_vel
+  odom: /odom
+  scan: /scan
+  imu: /imu
+  camera_image: /camera/image_raw
+  camera_info: /camera/camera_info
+  robot_status: /robot_status

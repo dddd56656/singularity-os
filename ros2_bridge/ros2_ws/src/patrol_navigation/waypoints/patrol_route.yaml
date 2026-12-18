@@ -1,0 +1,35 @@
+# Shared indoor patrol route matching patrol_office.sdf and world_2d.py
+frame_id: map
+default_dwell_sec: 2.0
+loop_count: 1
+waypoints:
+  - name: wp_0_home
+    x: -3.5
+    y: -2.5
+    yaw: 0.0
+    expected_target: ""
+  - name: wp_1_nw_red
+    x: -3.2
+    y: 1.9
+    yaw: 1.5708
+    expected_target: "red"
+  - name: wp_2_nc_green
+    x: 1.2
+    y: 2.1
+    yaw: 1.5708
+    expected_target: "green"
+  - name: wp_3_east_yellow
+    x: 2.8
+    y: 1.2
+    yaw: 0.0
+    expected_target: "yellow"
+  - name: wp_4_se_blue
+    x: 2.8
+    y: -3.0
+    yaw: 0.0
+    expected_target: "blue"
+  - name: wp_5_home_return
+    x: -3.5
+    y: -2.5
+    yaw: 0.0
+    expected_target: ""

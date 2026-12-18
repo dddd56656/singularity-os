@@ -1,0 +1,9 @@
+# Compute planar distance and bearing from current robot pose to target (x, y, yaw)
+float64 x
+float64 y
+float64 yaw
+---
+float64 distance
+float64 bearing_rad
+bool reachable
+string message

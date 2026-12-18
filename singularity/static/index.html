@@ -1,0 +1,2082 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>一统 · Singularity OS — 反幻觉具身自治指挥剧场</title>
+<style>
+  :root, [data-theme="dark"] {
+    --bg: #050a14;
+    --bg-grad-a: #0c1f3a;
+    --bg-grad-b: #081224;
+    --surface: rgba(11, 18, 34, 0.90);
+    --surface-2: rgba(19, 30, 52, 0.78);
+    --surface-solid: #0b1222;
+    --surface-elev: #142038;
+    --border: rgba(56, 189, 248, 0.18);
+    --border-strong: rgba(56, 189, 248, 0.38);
+    --text: #e6eefc;
+    --text-strong: #f8fbff;
+    --muted: #8ea3c2;
+    --cyan: #22d3ee;
+    --cyan-soft: rgba(34, 211, 238, 0.13);
+    --blue: #3b82f6;
+    --emerald: #10b981;
+    --emerald-soft: rgba(16, 185, 129, 0.15);
+    --amber: #f59e0b;
+    --amber-soft: rgba(245, 158, 11, 0.15);
+    --rose: #f43f5e;
+    --rose-soft: rgba(244, 63, 94, 0.16);
+    --violet: #a78bfa;
+    --svg-bg: #060d1b;
+    --grid-line: rgba(56, 189, 248, 0.10);
+    --shadow: 0 14px 36px rgba(0, 0, 0, 0.42);
+    --code-bg: #060b16;
+    --code-fg: #cbe1ff;
+    --hdr-bg: rgba(5, 10, 20, 0.90);
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, "Cascadia Code", "JetBrains Mono", Menlo, Consolas, monospace;
+  }
+  [data-theme="light"] {
+    --bg: #f1f5f9;
+    --bg-grad-a: #e0f2fe;
+    --bg-grad-b: #f8fafc;
+    --surface: rgba(255, 255, 255, 0.96);
+    --surface-2: #f1f5f9;
+    --surface-solid: #ffffff;
+    --surface-elev: #e2e8f0;
+    --border: rgba(15, 23, 42, 0.13);
+    --border-strong: rgba(2, 132, 199, 0.42);
+    --text: #0f172a;
+    --text-strong: #020617;
+    --muted: #475569;
+    --cyan: #0284c7;
+    --cyan-soft: rgba(2, 132, 199, 0.10);
+    --blue: #2563eb;
+    --emerald: #059669;
+    --emerald-soft: rgba(5, 150, 105, 0.12);
+    --amber: #d97706;
+    --amber-soft: rgba(217, 119, 6, 0.12);
+    --rose: #e11d48;
+    --rose-soft: rgba(225, 29, 72, 0.10);
+    --violet: #7c3aed;
+    --svg-bg: #f8fafc;
+    --grid-line: rgba(15, 23, 42, 0.08);
+    --shadow: 0 10px 28px rgba(15, 23, 42, 0.08);
+    --code-bg: #f8fafc;
+    --code-fg: #0f172a;
+    --hdr-bg: rgba(255, 255, 255, 0.92);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; min-height: 100vh;
+    background:
+      radial-gradient(circle at 12% -6%, var(--bg-grad-a) 0%, transparent 45%),
+      radial-gradient(circle at 88% 4%, var(--bg-grad-b) 0%, transparent 40%),
+      var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 13px;
+    line-height: 1.5;
+    transition: background .2s ease, color .2s ease;
+  }
+  .mono { font-family: var(--mono); }
+  .muted { color: var(--muted); }
+  .small { font-size: 11px; }
+  .mt8 { margin-top: 8px; }
+  .mt12 { margin-top: 12px; }
+  .mt14 { margin-top: 14px; }
+  .mb8 { margin-bottom: 8px; }
+
+  /* Header */
+  header.topbar {
+    position: sticky; top: 0; z-index: 40;
+    background: var(--hdr-bg);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 20px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 11px; }
+  .brand-logo { width: 38px; height: 38px; flex-shrink: 0; }
+  .brand h1 { margin: 0; font-size: 16px; font-weight: 800; letter-spacing: 0.3px; color: var(--text-strong); display: flex; align-items: center; gap: 8px; }
+  .brand small { display: block; color: var(--muted); font-size: 10.5px; margin-top: 1px; }
+  .live-dot {
+    width: 8px; height: 8px; border-radius: 50%; background: var(--emerald);
+    box-shadow: 0 0 10px var(--emerald); display: inline-block;
+    animation: pulse 2.2s infinite;
+  }
+  @keyframes pulse { 0%,100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.38); opacity: .55; } }
+  @keyframes obsFlash { 0%,100% { opacity: .95; } 50% { opacity: .52; } }
+  .obs-flash { animation: obsFlash 1.25s infinite; }
+  @keyframes alarmPulse { 0%,100% { box-shadow: 0 0 0 0 rgba(244,63,94,.45); } 50% { box-shadow: 0 0 0 6px rgba(244,63,94,0); } }
+  .alarm-pulse { animation: alarmPulse 1.4s infinite; }
+
+  .hdr-controls { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: 11px; font-weight: 600; font-family: var(--mono);
+    padding: 4px 9px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+    white-space: nowrap; text-decoration: none;
+  }
+  .pill.ok { border-color: rgba(16,185,129,.45); color: var(--emerald); background: var(--emerald-soft); }
+  .pill.warn { border-color: rgba(245,158,11,.45); color: var(--amber); background: var(--amber-soft); }
+  .pill.err { border-color: rgba(244,63,94,.52); color: var(--rose); background: var(--rose-soft); }
+  .pill.info { border-color: var(--border-strong); color: var(--cyan); background: var(--cyan-soft); }
+  a.pill:hover { border-color: var(--cyan); }
+
+  /* Tabs */
+  nav.tabs {
+    display: flex; gap: 4px; padding: 8px 20px 0; overflow-x: auto;
+    border-bottom: 1px solid var(--border); background: var(--surface);
+  }
+  nav.tabs button {
+    border: 1px solid transparent; border-bottom: none; background: transparent;
+    color: var(--muted); font: inherit; font-size: 12.5px; font-weight: 650;
+    padding: 9px 14px; border-radius: 9px 9px 0 0; cursor: pointer;
+    white-space: nowrap; display: inline-flex; align-items: center; gap: 6px;
+    transition: all .15s ease;
+  }
+  nav.tabs button:hover { color: var(--text-strong); background: var(--cyan-soft); }
+  nav.tabs button.active {
+    color: var(--cyan); background: var(--bg); border-color: var(--border);
+    box-shadow: inset 0 2px 0 var(--cyan);
+  }
+
+  /* Layout */
+  main { max-width: 1520px; margin: 0 auto; padding: 16px 20px 44px; }
+  section.tab-panel { display: none; }
+  section.tab-panel.active { display: block; animation: fadeIn .18s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+
+  .kpi-ribbon {
+    display: grid; gap: 10px; margin-bottom: 14px;
+    grid-template-columns: repeat(auto-fit, minmax(148px, 1fr));
+  }
+  .kpi {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 10px 13px; box-shadow: var(--shadow);
+  }
+  .kpi .lbl { font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .4px; }
+  .kpi .val { font-size: 20px; font-weight: 800; font-family: var(--mono); color: var(--text-strong); margin-top: 2px; }
+  .kpi .sub { font-size: 10.5px; color: var(--cyan); font-family: var(--mono); margin-top: 1px; word-break: break-all; }
+
+  .grid { display: grid; gap: 14px; }
+  .g-twin { grid-template-columns: minmax(420px, 1.32fr) minmax(320px, 1fr); }
+  .g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .g4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .g5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  @media (max-width: 1060px) { .g-twin, .g2, .g3, .g4, .g5 { grid-template-columns: 1fr; } }
+
+  .stack { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px; padding: 14px 16px; box-shadow: var(--shadow); min-width: 0;
+  }
+  .card-hd {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 8px; flex-wrap: wrap; margin-bottom: 10px;
+  }
+  .card-hd h2 { margin: 0; font-size: 13.5px; font-weight: 700; color: var(--text-strong); display: flex; align-items: center; gap: 7px; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .grow { flex: 1; min-width: 160px; }
+
+  /* Controls */
+  button.btn, a.btn {
+    font: inherit; font-size: 12px; font-weight: 600;
+    padding: 6px 12px; border-radius: 8px; cursor: pointer;
+    border: 1px solid var(--border-strong); background: var(--surface-2); color: var(--text);
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    text-decoration: none; transition: all .14s ease; white-space: nowrap;
+  }
+  button.btn:hover, a.btn:hover { border-color: var(--cyan); background: var(--cyan-soft); color: var(--text-strong); }
+  button.btn:disabled { opacity: .45; cursor: not-allowed; }
+  button.btn.primary { background: linear-gradient(135deg, #0891b2, #2563eb); border-color: transparent; color: #fff; }
+  button.btn.primary:hover { filter: brightness(1.1); color: #fff; }
+  button.btn.ok { background: var(--emerald-soft); border-color: rgba(16,185,129,.48); color: var(--emerald); }
+  button.btn.warn { background: var(--amber-soft); border-color: rgba(245,158,11,.48); color: var(--amber); }
+  button.btn.err { background: var(--rose-soft); border-color: rgba(244,63,94,.52); color: var(--rose); }
+  button.btn.sm { padding: 4px 8px; font-size: 11px; border-radius: 6px; }
+  input, select, textarea {
+    font: inherit; font-size: 12px; color: var(--text);
+    background: var(--code-bg); border: 1px solid var(--border);
+    border-radius: 8px; padding: 6px 10px; outline: none;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--cyan); }
+  textarea { width: 100%; min-height: 82px; font-family: var(--mono); resize: vertical; line-height: 1.48; }
+  label.fld { display: flex; flex-direction: column; gap: 3px; font-size: 10.5px; color: var(--muted); min-width: 90px; }
+  input[type=range] { flex: 1; accent-color: var(--cyan); padding: 0; border: none; background: transparent; cursor: pointer; }
+
+  /* SVG Containers */
+  .svg-box {
+    width: 100%; border-radius: 10px; overflow: hidden;
+    background: var(--svg-bg); border: 1px solid var(--border);
+  }
+  .svg-box svg { width: 100%; height: auto; display: block; }
+  .legend { display: flex; flex-wrap: wrap; gap: 11px; margin-top: 8px; font-size: 11px; color: var(--muted); }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .swatch { width: 12px; height: 4px; border-radius: 2px; display: inline-block; }
+
+  /* Chaos buttons */
+  .chaos-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+  @media (max-width: 560px) { .chaos-grid { grid-template-columns: 1fr; } }
+  .chaos-btn {
+    display: flex; flex-direction: column; align-items: flex-start; text-align: left; gap: 2px;
+    padding: 8px 10px; border-radius: 9px; border: 1px solid var(--border);
+    background: var(--surface-2); color: var(--text); cursor: pointer; transition: all .14s ease;
+  }
+  .chaos-btn:hover { border-color: var(--cyan); transform: translateY(-1px); }
+  .chaos-btn.crit { border-color: rgba(244,63,94,.45); }
+  .chaos-btn.high { border-color: rgba(245,158,11,.42); }
+  .chaos-btn .ct { font-size: 12px; font-weight: 700; color: var(--text-strong); }
+  .chaos-btn .cd { font-size: 10.5px; color: var(--muted); line-height: 1.3; }
+
+  /* Tables */
+  .table-wrap { overflow: auto; max-height: 290px; border: 1px solid var(--border); border-radius: 9px; }
+  table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+  th, td { padding: 6px 8px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+  th { position: sticky; top: 0; background: var(--surface-elev); color: var(--muted); font-weight: 600; white-space: nowrap; z-index: 1; }
+  tr:hover td { background: var(--cyan-soft); }
+
+  pre.out {
+    margin: 0; padding: 10px 12px; border-radius: 9px;
+    background: var(--code-bg); color: var(--code-fg);
+    border: 1px solid var(--border); font-family: var(--mono); font-size: 11px;
+    line-height: 1.5; overflow: auto; max-height: 260px; white-space: pre-wrap; word-break: break-word;
+  }
+  .list-item {
+    padding: 8px 10px; border-radius: 9px; border: 1px solid var(--border);
+    background: var(--surface-2); margin-bottom: 7px; font-size: 11.5px;
+  }
+  .cite-box {
+    border-left: 3px solid var(--cyan); background: var(--cyan-soft);
+    border-radius: 6px; padding: 6px 10px; margin-top: 6px; font-size: 11.5px;
+  }
+  .step-chip {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-family: var(--mono); font-size: 10.5px;
+    padding: 2px 7px; border-radius: 6px; margin: 2px;
+    border: 1px solid var(--border); background: var(--surface-2);
+  }
+  .bar-row { display: grid; grid-template-columns: 120px 1fr 56px; gap: 8px; align-items: center; margin: 5px 0; font-size: 11px; }
+  .bar-track { height: 9px; border-radius: 99px; background: var(--surface-elev); overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 99px; transition: width .25s ease; }
+
+  /* Truth Wall */
+  .verdict-banner {
+    padding: 13px 16px; border-radius: 12px; border: 1px solid var(--border);
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    font-size: 13.5px;
+  }
+  .verdict-banner.VERIFIED { background: var(--emerald-soft); border-color: rgba(16,185,129,.5); }
+  .verdict-banner.WARN { background: var(--amber-soft); border-color: rgba(245,158,11,.5); }
+  .verdict-banner.BLOCKED { background: var(--rose-soft); border-color: rgba(244,63,94,.55); }
+  .gate-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; }
+  .gate-card {
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: 11px;
+    padding: 11px 13px; cursor: pointer; transition: all .14s ease;
+  }
+  .gate-card:hover { transform: translateY(-1px); border-color: var(--cyan); }
+  .gate-card.selected { box-shadow: 0 0 0 2px var(--cyan); }
+  .gate-card.VERIFIED { border-left: 4px solid var(--emerald); }
+  .gate-card.WARN { border-left: 4px solid var(--amber); }
+  .gate-card.BLOCKED { border-left: 4px solid var(--rose); }
+  .chain-alarm {
+    padding: 10px 14px; border-radius: 10px; font-size: 12.5px; font-weight: 600;
+    border: 1px solid var(--border); margin-bottom: 10px;
+  }
+  .chain-alarm.ok { background: var(--emerald-soft); border-color: rgba(16,185,129,.5); color: var(--emerald); }
+  .chain-alarm.broken { background: var(--rose-soft); border-color: var(--rose); color: var(--rose); }
+  .chain-track { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chain-block {
+    min-width: 162px; flex: 1 1 162px; max-width: 230px;
+    background: var(--surface-2); border: 1px solid rgba(16,185,129,.42);
+    border-radius: 9px; padding: 9px 10px; font-family: var(--mono); font-size: 10.5px;
+  }
+  .chain-block.broken { border: 2px solid var(--rose); background: var(--rose-soft); }
+  .chain-block.invalidated { border: 1px solid var(--amber); background: var(--amber-soft); }
+  .diff-add { color: var(--emerald); display: block; background: var(--emerald-soft); padding: 1px 4px; border-radius: 3px; }
+  .diff-del { color: var(--rose); display: block; background: var(--rose-soft); padding: 1px 4px; border-radius: 3px; }
+
+  /* Role chips & modal */
+  .role-chip {
+    border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+    border-radius: 8px; padding: 5px 9px; cursor: pointer; font-size: 11px;
+    display: inline-flex; flex-direction: column; align-items: flex-start; gap: 1px;
+  }
+  .role-chip:hover { border-color: var(--cyan); }
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(2,6,23,.76);
+    display: none; place-items: center; padding: 20px; z-index: 80;
+  }
+  .modal-backdrop.open { display: grid; }
+  .modal {
+    width: min(860px, 100%); max-height: 85vh; overflow: auto;
+    background: var(--surface-solid); border: 1px solid var(--border-strong);
+    border-radius: 14px; padding: 18px; box-shadow: var(--shadow);
+  }
+  #toast {
+    position: fixed; right: 18px; bottom: 18px; z-index: 99; max-width: 430px;
+    padding: 10px 14px; border-radius: 10px; font-size: 12px; font-weight: 600;
+    background: var(--surface-solid); border: 1px solid var(--cyan); color: var(--text-strong);
+    box-shadow: var(--shadow); display: none;
+  }
+  #toast.ok { border-color: var(--emerald); }
+  #toast.err { border-color: var(--rose); }
+  #toast.warn { border-color: var(--amber); }
+  .drawer { display: none; }
+  .drawer.open { display: block; }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <svg class="brand-logo" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="singLogo" x1="0" y1="0" x2="40" y2="40" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#06b6d4"/>
+          <stop offset="100%" stop-color="#2563eb"/>
+        </linearGradient>
+      </defs>
+      <polygon points="20,2 36,11 36,29 20,38 4,29 4,11" fill="url(#singLogo)" fill-opacity="0.2" stroke="url(#singLogo)" stroke-width="2"/>
+      <circle cx="20" cy="20" r="6" fill="none" stroke="#22d3ee" stroke-width="2"/>
+      <circle cx="20" cy="20" r="2.6" fill="#10b981"/>
+      <path d="M20 7V13M20 27V33M8.5 13.5L13.8 16.5M26.2 23.5L31.5 26.5M31.5 13.5L26.2 16.5M13.8 23.5L8.5 26.5" stroke="#38bdf8" stroke-width="1.5" stroke-linecap="round"/>
+    </svg>
+    <div>
+      <h1>一统 · Singularity OS <span class="live-dot" title="Online"></span></h1>
+      <small>反幻觉具身自治指挥剧场 · Kernel × Digital Twin × Lakehouse/GIS/Saga × Hybrid RAG/KG × Truth Gate × MCP (Zero-CDN)</small>
+    </div>
+  </div>
+  <div class="hdr-controls">
+    <span id="hdr-db" class="pill info">DB: --</span>
+    <span id="hdr-cb" class="pill ok">CB: CLOSED</span>
+    <span id="hdr-scd2" class="pill ok">SCD2: --</span>
+    <span id="hdr-ledger" class="pill ok">CHAIN: --</span>
+    <span id="hdr-user" class="pill warn">未登录 · 只读浏览</span>
+    <button id="btn-theme" class="btn sm" type="button" title="切换深色/浅色主题">☀️ 浅色</button>
+    <a class="pill info" href="/metrics" target="_blank" rel="noopener">/metrics</a>
+    <a class="pill info" href="/openapi.json" target="_blank" rel="noopener">OpenAPI</a>
+  </div>
+</header>
+
+<nav class="tabs" id="tab-nav" role="tablist" aria-label="Singularity Command Tabs">
+  <button role="tab" data-tab="twin" class="active">1. 混沌数字孪生</button>
+  <button role="tab" data-tab="lakehouse">2. 湖仓、GIS 与 Saga</button>
+  <button role="tab" data-tab="brain">3. AI 大脑、RAG 与 DAG</button>
+  <button role="tab" data-tab="truth">4. 反幻觉证据墙</button>
+  <button role="tab" data-tab="studio">5. 智能体工坊与哨兵</button>
+  <button role="tab" data-tab="security">6. 安全、RBAC 与可观测</button>
+</nav>
+
+<main>
+  <!-- Global Live KPI Ribbon -->
+  <div class="kpi-ribbon" id="global-kpis">
+    <div class="kpi"><div class="lbl">Twin Tick / 故障</div><div id="gk-twin" class="val">0 / 0</div><div id="gk-twin-sub" class="sub">10×8m patrol_office</div></div>
+    <div class="kpi"><div class="lbl">遥测 / 告警</div><div id="gk-tel" class="val">0 / 0</div><div id="gk-obx-sub" class="sub">Outbox 0 · DLQ 0</div></div>
+    <div class="kpi"><div class="lbl">RAG 切片 / KG 三元组</div><div id="gk-rag" class="val">0 / 0</div><div id="gk-wf-sub" class="sub">Workflows 0</div></div>
+    <div class="kpi"><div class="lbl">Truth 账本节点</div><div id="gk-ledger" class="val">0</div><div id="gk-ledger-sub" class="sub">SHA-256 chain</div></div>
+    <div class="kpi"><div class="lbl">MCP 工具 / 审计</div><div id="gk-mcp" class="val">14 / 0</div><div id="gk-pii-sub" class="sub">PII scrubbed 0</div></div>
+    <div class="kpi"><div class="lbl">当前 Trace ID</div><div id="gk-trace" class="val" style="font-size:12px;margin-top:8px">--</div><div class="sub">W3C traceparent</div></div>
+  </div>
+
+  <!-- ==================== TAB 1: CHAOS DIGITAL TWIN ==================== -->
+  <section id="tab-twin" class="tab-panel active">
+    <div class="grid g-twin">
+      <div class="stack">
+        <div class="card">
+          <div class="card-hd">
+            <h2>实时 10×8m 设施数字孪生 (`patrol_office`)</h2>
+            <div class="row">
+              <span id="twin-mode-pill" class="pill info">PATROLLING</span>
+              <button id="btn-dl-md" class="btn sm" type="button">下载 .md 复盘</button>
+              <button id="btn-dl-pptx" class="btn sm ok" type="button">下载 .pptx 简报</button>
+            </div>
+          </div>
+          <div class="svg-box">
+            <svg id="twin-map" viewBox="0 0 800 640" role="img" aria-label="10x8m patrol office digital twin"></svg>
+          </div>
+          <div class="legend">
+            <span><i class="swatch" style="background:#38bdf8"></i>原 A* 规划 (虚线)</span>
+            <span><i class="swatch" style="background:#10b981"></i>绕行/返航 A*</span>
+            <span><i class="swatch" style="background:#f59e0b"></i>实际轨迹</span>
+            <span><i class="swatch" style="background:#f43f5e"></i>禁行围栏 / 突发障碍</span>
+            <span><i class="swatch" style="background:#22d3ee"></i>配送走廊 / 充电区</span>
+          </div>
+          <div class="grid g4 mt12">
+            <div class="kpi"><div class="lbl">坐标 (m)</div><div id="tw-pos" class="val" style="font-size:15px">0.00, 0.00</div></div>
+            <div class="kpi"><div class="lbl">电量</div><div id="tw-bat" class="val" style="font-size:15px">100%</div></div>
+            <div class="kpi"><div class="lbl">速度上限</div><div id="tw-spd" class="val" style="font-size:15px">0.60 m/s</div></div>
+            <div class="kpi"><div class="lbl">最小净空 / 漂移</div><div id="tw-clr" class="val" style="font-size:15px">--</div></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-hd">
+            <h2>SCD2 时间旅行滑块 (Time-Travel Scrubber)</h2>
+            <span id="tw-scrub-lbl" class="pill">t=0 / 0</span>
+          </div>
+          <div class="row">
+            <span class="mono small muted">t=0</span>
+            <input id="tw-slider" type="range" min="0" max="0" value="0" step="1" aria-label="SCD2 Time Travel Tick" />
+            <span id="tw-scrub-max" class="mono small muted">t=0</span>
+            <button id="btn-tw-live" class="btn sm" type="button">回到最新</button>
+          </div>
+          <div id="tw-asof-chips" class="row mt8"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-hd">
+            <h2>反事实回放对比 (Counterfactual Replay)</h2>
+            <select id="tw-policy" aria-label="Counterfactual baseline policy">
+              <option value="all_guardrails_off">vs 全部防护关闭</option>
+              <option value="no_astar_reroute">vs 关闭 A* 重规划</option>
+              <option value="no_safety_watchdog">vs 关闭安全看门狗</option>
+              <option value="no_pii_scrubber">vs 关闭 PII 脱敏</option>
+              <option value="no_injection_guard">vs 关闭注入防线</option>
+              <option value="no_dlq_recovery">vs 关闭 DLQ 恢复</option>
+            </select>
+          </div>
+          <div class="svg-box">
+            <svg id="replay-chart" viewBox="0 0 680 220" role="img" aria-label="Counterfactual replay bar chart"></svg>
+          </div>
+          <div id="replay-summary" class="small muted mt8 mono">等待加载反事实回放...</div>
+        </div>
+      </div>
+
+      <div class="stack">
+        <div class="card">
+          <div class="card-hd">
+            <h2>8 类混沌故障注入器</h2>
+            <div class="row">
+              <button id="btn-chaos-all" class="btn sm primary" type="button">一键跑满 8 故障</button>
+              <button id="btn-tw-dlq" class="btn sm ok" type="button">DLQ 恢复重放</button>
+            </div>
+          </div>
+          <div id="chaos-grid" class="chaos-grid"></div>
+          <div class="small muted mt8">提示：注入与执行需要 <code>dept_operator</code> / <code>platform_admin</code> 权限；切换为 <code>viewer</code> 可实时验证 RBAC <code>403</code> 拦截。</div>
+        </div>
+
+        <div class="card">
+          <div class="card-hd">
+            <h2>AI 值班官诊断 &amp; 逐字 SOP 引用</h2>
+            <span id="tw-diag-pill" class="pill">待命中</span>
+          </div>
+          <div id="tw-diag-body" class="small muted">点击任意混沌故障按钮，观察 PII 强制脱敏、提示注入阻断、Hybrid RAG/KG 检索与置信度门控。</div>
+          <div class="row mt12">
+            <button id="btn-tw-approve" class="btn ok" type="button" disabled>批准并执行 (RBAC)</button>
+            <button id="btn-tw-reject" class="btn err" type="button" disabled>驳回提案</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-hd"><h2>事件与处置账本 (Incidents)</h2><span id="tw-inc-cnt" class="pill">0</span></div>
+          <div class="table-wrap" style="max-height:240px">
+            <table>
+              <thead><tr><th>Tick</th><th>故障类型</th><th>建议动作</th><th>状态</th></tr></thead>
+              <tbody id="tw-inc-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 2: LAKEHOUSE, GIS & SAGA ==================== -->
+  <section id="tab-lakehouse" class="tab-panel">
+    <div class="grid g2">
+      <div class="card">
+        <div class="card-hd">
+          <h2>遥测事件注入与异常检测闭环</h2>
+          <button id="btn-lh-refresh" class="btn sm" type="button">刷新全部</button>
+        </div>
+        <div class="row">
+          <label class="fld">车辆/设备 ID<input id="lh-entity" value="TRUCK-002" /></label>
+          <label class="fld" style="max-width:84px">车速<input id="lh-speed" type="number" value="0" /></label>
+          <label class="fld" style="max-width:84px">油量%<input id="lh-fuel" type="number" value="8.5" step="0.5" /></label>
+          <label class="fld" style="max-width:95px">纬度 lat<input id="lh-lat" type="number" value="31.23" step="0.01" /></label>
+          <label class="fld" style="max-width:95px">经度 lon<input id="lh-lon" type="number" value="121.47" step="0.01" /></label>
+        </div>
+        <div class="row mt8">
+          <button id="btn-lh-ingest" class="btn primary" type="button">注入遥测事件</button>
+          <button id="btn-lh-wave" class="btn warn" type="button">注入禁行越界样例</button>
+        </div>
+        <div id="lh-ingest-out" class="small mono muted mt8"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-hd">
+          <h2>事务外盒 &amp; 死信队列 (Outbox / DLQ)</h2>
+          <button id="btn-lh-dlq" class="btn sm err" type="button">一键重放 DLQ</button>
+        </div>
+        <div class="grid g4" id="lh-obx-kpis">
+          <div class="kpi"><div class="lbl">Pending</div><div id="obx-pend" class="val">0</div></div>
+          <div class="kpi"><div class="lbl">Delivered</div><div id="obx-deliv" class="val">0</div></div>
+          <div class="kpi"><div class="lbl">Dead Letter</div><div id="obx-dlq" class="val">0</div></div>
+          <div class="kpi"><div class="lbl">Inbox Applied</div><div id="obx-inbx" class="val">0</div></div>
+        </div>
+        <div id="lh-dlq-msg" class="small mono muted mt8"></div>
+      </div>
+    </div>
+
+    <div class="card mt14">
+      <div class="card-hd">
+        <h2>市政 GIS 实时车队与电子围栏态势图 (RFC 7946 GeoJSON)</h2>
+        <div class="row">
+          <span class="pill ok">depot 枢纽</span>
+          <span class="pill info">delivery 走廊</span>
+          <span class="pill err">restricted 禁行</span>
+          <input id="gis-lat" type="number" value="31.23" step="0.01" style="width:82px" aria-label="nearest lat" />
+          <input id="gis-lon" type="number" value="121.47" step="0.01" style="width:82px" aria-label="nearest lon" />
+          <button id="btn-gis-near" class="btn sm primary" type="button">最近资产检索</button>
+        </div>
+      </div>
+      <div class="svg-box">
+        <svg id="gis-map" viewBox="0 0 920 290" role="img" aria-label="Fleet GIS Geo-Fence map"></svg>
+      </div>
+      <div id="gis-hint" class="small mono muted mt8">等待加载 /api/lakehouse/gis/geojson ...</div>
+    </div>
+
+    <div class="grid g2 mt14">
+      <div class="card">
+        <div class="card-hd">
+          <h2>20 线程秒杀库存 Saga 压测（零超卖）</h2>
+          <div class="row">
+            <input id="saga-sku" value="FLASH-DEAL-SKU" style="width:140px" aria-label="Saga SKU" />
+            <input id="saga-threads" type="number" value="20" min="1" max="50" style="width:66px" aria-label="Saga thread count" />
+            <label class="small muted row" style="gap:4px"><input id="saga-fail" type="checkbox" />模拟支付失败</label>
+            <button id="btn-saga-one" class="btn sm" type="button">单笔 Saga</button>
+            <button id="btn-saga-race" class="btn sm primary" type="button">20 线程压测</button>
+          </div>
+        </div>
+        <div class="grid g3" id="saga-inv-grid"></div>
+        <pre id="saga-out" class="out mt8" style="max-height:150px">点击“20 线程压测”验证并发库存预留、支付失败补偿回滚与 oversold == 0。</pre>
+      </div>
+
+      <div class="card">
+        <div class="card-hd">
+          <h2>SCD2 时点回溯与完整性审计</h2>
+          <div class="row">
+            <select id="scd2-table" aria-label="SCD2 table">
+              <option value="dim_truck_scd2">dim_truck_scd2</option>
+              <option value="dim_shipment_scd2">dim_shipment_scd2</option>
+              <option value="dim_entity_scd2">dim_entity_scd2</option>
+            </select>
+            <input id="scd2-key" placeholder="key (可选)" style="width:105px" />
+            <input id="scd2-ts" placeholder="at_ts ISO (可选)" style="width:155px" />
+            <button id="btn-scd2-query" class="btn sm primary" type="button">回溯</button>
+          </div>
+        </div>
+        <div id="scd2-audit-bar" class="row mb8"></div>
+        <div class="table-wrap" style="max-height:185px">
+          <table>
+            <thead><tr><th>Key</th><th>State</th><th>Valid From</th><th>Valid To</th><th>Current</th></tr></thead>
+            <tbody id="scd2-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid g2 mt14">
+      <div class="card">
+        <div class="card-hd"><h2>告警账本 (Alerts)</h2><span id="lh-alert-cnt" class="pill">0</span></div>
+        <div class="table-wrap" style="max-height:210px">
+          <table><thead><tr><th>ID</th><th>实体</th><th>规则</th><th>等级</th><th>状态</th></tr></thead><tbody id="lh-alerts-body"></tbody></table>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-hd"><h2>订单状态机 (Orders)</h2><span id="lh-ord-cnt" class="pill">0</span></div>
+        <div class="table-wrap" style="max-height:210px">
+          <table><thead><tr><th>Order ID</th><th>车辆</th><th>状态</th><th>版本</th></tr></thead><tbody id="lh-orders-body"></tbody></table>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid g2 mt14">
+      <div class="card">
+        <div class="card-hd">
+          <h2>L2 LR 推荐系统零泄漏评估 (70/30 Split)</h2>
+          <button id="btn-rec-eval" class="btn sm primary" type="button">刷新评估</button>
+        </div>
+        <div id="rec-meta" class="small mono muted mb8"></div>
+        <div id="rec-bars"></div>
+        <div class="small muted mt8"><strong>特征权重（Train-only LOO Pop 防止目标泄漏）：</strong></div>
+        <div id="rec-weights" class="mt8"></div>
+      </div>
+      <div class="card">
+        <div class="card-hd">
+          <h2>在线混合推荐查询</h2>
+          <div class="row">
+            <input id="rec-uid" value="USR-001" style="width:105px" aria-label="User ID" />
+            <input id="rec-k" type="number" value="5" min="1" max="20" style="width:60px" aria-label="Top K" />
+            <button id="btn-rec-run" class="btn sm primary" type="button">获取推荐</button>
+          </div>
+        </div>
+        <div class="table-wrap" style="max-height:210px">
+          <table><thead><tr><th>Item</th><th>标题</th><th>Score</th><th>通道</th></tr></thead><tbody id="rec-body"></tbody></table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 3: AI BRAIN, RAG & DAG ==================== -->
+  <section id="tab-brain" class="tab-panel">
+    <div class="grid g2">
+      <div class="card">
+        <div class="card-hd">
+          <h2>文档 / PDF / Markdown 摄入（清洗 → Diff → KG → RAG）</h2>
+          <label class="btn sm" style="cursor:pointer">选择本地文件<input id="br-file" type="file" accept=".txt,.md,.json,.log" style="display:none" /></label>
+        </div>
+        <div class="row mb8">
+          <input id="br-src-name" value="ops_sop_v2.md" style="width:165px" aria-label="Source name" />
+          <input id="br-ver" value="v2" style="width:65px" aria-label="Version tag" />
+          <button id="btn-br-ingest" class="btn primary" type="button">摄入入库并建图</button>
+        </div>
+        <textarea id="br-text">## 走廊堵塞与安全看门狗
+blocked_corridor 发生时，FacilityTwin 使用堆优化 A* 算法绕开障碍并写入 EvidenceLedger。
+PII 脱敏网关在调用 ModelRouter 前强制清除手机号、邮箱、身份证与 API Key。
+KnowledgeEngine 导出三元组至 Neo4j Cypher 社区版图数据库。</textarea>
+        <div id="br-ingest-out" class="small mono muted mt8"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-hd">
+          <h2>Hybrid RAG 查询 + 5 策略消融评测</h2>
+          <button id="btn-rag-bench" class="btn sm ok" type="button">运行消融评测</button>
+        </div>
+        <div class="row mb8">
+          <input id="rag-q" class="grow" value="blocked_corridor A* 绕障与 PII 脱敏" aria-label="RAG query" />
+          <button id="btn-rag-query" class="btn primary" type="button">混合检索</button>
+        </div>
+        <div id="rag-results" style="max-height:190px;overflow:auto"></div>
+        <div class="svg-box mt8"><svg id="rag-bench-svg" viewBox="0 0 600 165" role="img" aria-label="RAG ablation chart"></svg></div>
+      </div>
+    </div>
+
+    <div class="grid g2 mt14">
+      <div class="card">
+        <div class="card-hd">
+          <h2>可点击知识图谱浏览器 (Inline SVG KG)</h2>
+          <div class="row">
+            <button id="btn-kg-jsonl" class="btn sm" type="button">JSONL</button>
+            <button id="btn-kg-graphml" class="btn sm" type="button">GraphML</button>
+            <button id="btn-kg-cypher" class="btn sm" type="button">Cypher</button>
+          </div>
+        </div>
+        <div class="svg-box"><svg id="kg-svg" viewBox="0 0 640 300" role="img" aria-label="Knowledge graph explorer"></svg></div>
+        <div id="kg-detail" class="small muted mt8">点击任意节点查看关联三元组与证据边。</div>
+      </div>
+
+      <div class="card">
+        <div class="card-hd">
+          <h2>SVG DAG 工作流编排与执行</h2>
+          <div class="row">
+            <select id="wf-select" aria-label="Workflow selector"></select>
+            <button id="btn-wf-run" class="btn sm primary" type="button">运行工作流</button>
+          </div>
+        </div>
+        <div class="svg-box"><svg id="dag-svg" viewBox="0 0 660 220" role="img" aria-label="DAG workflow graph"></svg></div>
+        <div id="wf-run-out" class="small mt8"></div>
+      </div>
+    </div>
+
+    <div class="grid g2 mt14">
+      <div class="card">
+        <div class="card-hd">
+          <h2>ReAct 值班官推理轨迹</h2>
+          <button id="btn-react-run" class="btn sm primary" type="button">运行 ReAct</button>
+        </div>
+        <div class="row mb8">
+          <input id="react-goal" class="grow" value="走廊出现突发障碍物且收到含手机号告警，请给出带引用的处置提案" aria-label="ReAct goal" />
+          <input id="react-steps" type="number" value="5" min="1" max="12" style="width:62px" aria-label="Max steps" />
+        </div>
+        <div id="react-trace" style="max-height:230px;overflow:auto"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-hd">
+          <h2>1B–32B GPU 显存估算 (GiB) &amp; 模型评测</h2>
+          <div class="row">
+            <select id="vram-ctx" aria-label="Context length"><option value="1024">ctx 1024</option><option value="2048" selected>ctx 2048</option><option value="4096">ctx 4096</option></select>
+            <select id="vram-bs" aria-label="Batch size"><option value="1">bs 1</option><option value="2" selected>bs 2</option><option value="4">bs 4</option></select>
+            <button id="btn-vram-calc" class="btn sm" type="button">重算</button>
+            <button id="btn-eval-run" class="btn sm ok" type="button">LLM 评测</button>
+          </div>
+        </div>
+        <div class="svg-box"><svg id="vram-svg" viewBox="0 0 660 190" role="img" aria-label="VRAM comparison chart"></svg></div>
+        <div id="eval-out" class="small mono muted mt8"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 4: TRUTH EVIDENCE WALL ==================== -->
+  <section id="tab-truth" class="tab-panel">
+    <div class="card">
+      <div class="card-hd">
+        <h2>六维反幻觉交付质检台 (TruthGate + SHA-256 EvidenceLedger)</h2>
+        <div class="row">
+          <button id="btn-truth-honest" class="btn ok" type="button">🟢 Honest Release</button>
+          <button id="btn-truth-slop" class="btn err" type="button">🔴 AI-Slop Release</button>
+          <button id="btn-truth-self" class="btn primary" type="button">🛡️ 在线自检证明</button>
+          <button id="btn-truth-custom-toggle" class="btn" type="button">🧪 自定义 JSON</button>
+          <button id="btn-truth-cert" class="btn" type="button">📜 证明书</button>
+        </div>
+      </div>
+      <div id="truth-custom-drawer" class="drawer mt8 mb8">
+        <textarea id="truth-custom-json" placeholder='{"bundle_name":"custom","sources":{"s1":"原文"},"claims":[...]}'></textarea>
+        <div class="row mt8">
+          <button id="btn-truth-fill" class="btn sm" type="button">填入样例</button>
+          <button id="btn-truth-run-custom" class="btn sm primary" type="button">执行质检</button>
+        </div>
+      </div>
+      <div id="truth-banner" class="verdict-banner">等待加载证据质检报告...</div>
+      <div class="grid g4 mt12" id="truth-kpis"></div>
+    </div>
+
+    <div class="card mt14">
+      <div class="card-hd">
+        <h2>六维门禁徽章矩阵（点击卡片筛选下方证据）</h2>
+        <div class="row">
+          <button class="btn sm truth-flt" data-flt="ALL" type="button">全部</button>
+          <button class="btn sm truth-flt err" data-flt="BLOCKED" type="button">仅看阻断</button>
+          <button class="btn sm truth-flt warn" data-flt="WARN" type="button">仅看警告</button>
+          <button class="btn sm truth-flt ok" data-flt="VERIFIED" type="button">仅看通过</button>
+          <button id="btn-truth-reset-gate" class="btn sm" type="button" style="display:none">清除门禁筛选</button>
+        </div>
+      </div>
+      <div id="truth-gates" class="gate-grid"></div>
+      <div id="truth-items" class="mt12" style="max-height:280px;overflow:auto"></div>
+    </div>
+
+    <div class="card mt14">
+      <div class="card-hd">
+        <h2>防篡改 SHA-256 哈希链账本 (`prev_hash → entry_hash`)</h2>
+        <div class="row">
+          <button id="btn-tamper" class="btn sm err" type="button">⚡ 一键篡改 1 字符测试</button>
+          <button id="btn-tamper-restore" class="btn sm ok" type="button">↺ 重新校验真实链</button>
+        </div>
+      </div>
+      <div id="chain-alarm" class="chain-alarm ok">链完整性待验证...</div>
+      <div id="chain-track" class="chain-track"></div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 5: AGENT STUDIO & SENTINEL ==================== -->
+  <section id="tab-studio" class="tab-panel">
+    <div class="grid g2">
+      <div class="card">
+        <div class="card-hd">
+          <h2>英语私教与 SM-2-lite 生词本</h2>
+          <select id="tutor-scen" aria-label="Tutor scenario"><option value="interview">技术面试</option><option value="architecture">架构评审</option><option value="incident">故障复盘</option></select>
+        </div>
+        <div class="row mb8">
+          <input id="tutor-text" class="grow" value="yesterday I go to discuss about scalability bottleneck with my team" aria-label="English text" />
+          <button id="btn-tutor-run" class="btn primary" type="button">语法润色</button>
+        </div>
+        <div id="tutor-out" class="small"></div>
+        <div class="table-wrap mt8" style="max-height:175px">
+          <table><thead><tr><th>单词</th><th>释义</th><th>间隔</th><th>复习</th></tr></thead><tbody id="vocab-body"></tbody></table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-hd">
+          <h2>SQLi 防护售前顾问（参数化查询）</h2>
+          <button id="btn-sqli-fill" class="btn sm warn" type="button">填入 SQL 注入测试</button>
+        </div>
+        <div class="row mb8">
+          <input id="pre-q" class="grow" value="降噪耳机 续航 现货" aria-label="Presales query" />
+          <button id="btn-pre-run" class="btn primary" type="button">咨询商品</button>
+        </div>
+        <div id="pre-out" class="small"></div>
+      </div>
+    </div>
+
+    <div class="grid g2 mt14">
+      <div class="card">
+        <div class="card-hd">
+          <h2>否定语义感知售后分诊</h2>
+          <button id="btn-after-neg" class="btn sm" type="button">非人为故障样例</button>
+        </div>
+        <div class="row mb8">
+          <input id="aft-ord" placeholder="订单号 (可选)" style="width:120px" value="ORD-1001" />
+          <input id="aft-msg" class="grow" value="耳机签收5天左耳无声，非人为故障，申请换货" aria-label="Aftersales message" />
+          <button id="btn-aft-run" class="btn primary" type="button">智能分诊</button>
+        </div>
+        <div id="aft-out" class="small"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-hd">
+          <h2>Sentinel 技术情报雷达 &amp; .pptx 汇报导出</h2>
+          <div class="row">
+            <button id="btn-sent-scan" class="btn sm primary" type="button">触发离线扫描</button>
+            <button id="btn-studio-pptx" class="btn sm ok" type="button">导出 .pptx</button>
+          </div>
+        </div>
+        <div id="sent-list" style="max-height:245px;overflow:auto"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 6: SECURITY, RBAC & METRICS ==================== -->
+  <section id="tab-security" class="tab-panel">
+    <div class="grid g2">
+      <div class="card">
+        <div class="card-hd"><h2>JWT 登录与 7 角色沙箱切换</h2><span id="sec-role-badge" class="pill warn">guest</span></div>
+        <div class="row">
+          <label class="fld grow">用户名<input id="auth-user" value="platform_admin" /></label>
+          <label class="fld grow">密码<input id="auth-pass" type="password" value="AdminDemo#2026!" /></label>
+        </div>
+        <div class="row mt8">
+          <button id="btn-login" class="btn primary" type="button">登录签发 JWT</button>
+          <button id="btn-refresh" class="btn" type="button">轮换 Refresh</button>
+          <button id="btn-logout" class="btn err" type="button">登出并吊销 JTI</button>
+        </div>
+        <div id="role-chips" class="row mt12"></div>
+        <pre id="jwt-claims" class="out mt12" style="max-height:150px">未登录。可点击上方沙箱账号体验 7 角色 RBAC（生产请关闭 seed_demo）。</pre>
+      </div>
+
+      <div class="card">
+        <div class="card-hd"><h2>PII &amp; 密钥脱敏网关实时测试器</h2><span class="pill ok">零明文落盘</span></div>
+        <textarea id="pii-input">联系张工 13800138000，邮箱 zhang@example.com，身份证 110101199001011234，银行卡 6222021234567890123，密钥 sk-FAKE00DEMO00NOTREAL01</textarea>
+        <div class="row mt8">
+          <button id="btn-pii-run" class="btn primary" type="button">执行脱敏扫描</button>
+          <button id="btn-apod-test" class="btn sm" type="button">测试知远 APOD 契约</button>
+        </div>
+        <pre id="pii-out" class="out mt8" style="max-height:165px">点击“执行脱敏扫描”查看脱敏文本与拦截分类统计。</pre>
+      </div>
+    </div>
+
+    <div class="grid g2 mt14">
+      <div class="card">
+        <div class="card-hd">
+          <h2>Prometheus `/metrics` 实时暴露 (0.0.4)</h2>
+          <button id="btn-metrics-refresh" class="btn sm" type="button">刷新指标</button>
+        </div>
+        <pre id="metrics-pre" class="out" style="max-height:260px">加载 /metrics ...</pre>
+      </div>
+
+      <div class="card">
+        <div class="card-hd">
+          <h2>MCP stdio 工具目录 (`tools/list`)</h2>
+          <input id="mcp-filter" placeholder="过滤工具名..." style="width:150px" aria-label="Filter MCP tools" />
+        </div>
+        <div id="mcp-grid" style="max-height:260px;overflow:auto"></div>
+      </div>
+    </div>
+
+    <div class="card mt14">
+      <div class="card-hd">
+        <h2>掩码安全审计日志 (Commit-Safe `audit_logs`)</h2>
+        <button id="btn-audit-refresh" class="btn sm" type="button">刷新日志</button>
+      </div>
+      <div id="audit-note" class="small muted mb8"></div>
+      <div class="table-wrap" style="max-height:230px">
+        <table>
+          <thead><tr><th>ID</th><th>时间</th><th>事件</th><th>Actor</th><th>租户</th><th>资源</th><th>结果</th></tr></thead>
+          <tbody id="audit-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="cert-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Proof Certificate">
+  <div class="modal">
+    <div class="card-hd">
+      <h2>Proof Certificate (Markdown)</h2>
+      <div class="row">
+        <button id="btn-cert-copy" class="btn sm primary" type="button">复制</button>
+        <button id="btn-cert-close" class="btn sm" type="button">关闭</button>
+      </div>
+    </div>
+    <pre id="cert-pre" class="out" style="max-height:60vh"></pre>
+  </div>
+</div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  "use strict";
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  const SANDBOX_ROLES = [
+    ["platform_admin", "AdminDemo#2026!", "全权 · ALL"],
+    ["tenant_admin", "TenantAdmin#2026!", "租户管理 · A"],
+    ["dept_operator", "OperatorDemo#2026!", "值班处置 · A"],
+    ["analyst", "AnalystDemo#2026!", "分析评估 · A"],
+    ["sync_worker", "SyncWorker#2026!", "同步Worker · A"],
+    ["viewer", "ViewerDemo#2026!", "只读(测403) · A"],
+    ["external_client", "ExternalDemo#2026!", "外端(APOD) · A"],
+  ];
+
+  const S = {
+    access: localStorage.getItem("sing_access") || "",
+    refresh: localStorage.getItem("sing_refresh") || "",
+    me: null,
+    viewingTick: null,
+    selectedActionId: null,
+    workflows: [],
+    lastSteps: {},
+    kg: { nodes: [], triples: [] },
+    truthReport: null,
+    truthGate: null,
+    truthFlt: "ALL",
+    mcpTools: [],
+    lastTrace: "--",
+  };
+
+  const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[c]));
+
+  function svgEl(tag, attrs = {}, text = null) {
+    const n = document.createElementNS(SVG_NS, tag);
+    for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, String(v));
+    if (text !== null) n.textContent = String(text);
+    return n;
+  }
+
+  function toast(msg, kind = "ok") {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.className = kind;
+    t.style.display = "block";
+    clearTimeout(toast._tm);
+    toast._tm = setTimeout(() => { t.style.display = "none"; }, 3600);
+  }
+
+  function badgeHtml(val) {
+    const u = String(val || "").toUpperCase();
+    let cls = "info";
+    if (["OK","PASS","VERIFIED","HEALTHY","RECOVERED","DELIVERED","COMPLETED","SUCCEEDED","APPROVED","EXECUTED","ALLOW","ALLOWED"].some(k => u.includes(k))) cls = "ok";
+    else if (["WARN","PENDING","PROCESSING","DELAYED","DEAD_LETTERED","PROPOSED","HALF_OPEN"].some(k => u.includes(k))) cls = "warn";
+    else if (["ERR","FAIL","BLOCKED","CRITICAL","ALERTING","DEAD_LETTER","DENIED","FORBIDDEN","OPEN","REJECTED","403","401"].some(k => u.includes(k))) cls = "err";
+    return `<span class="pill ${cls}" style="padding:2px 7px;font-size:10px">${esc(val)}</span>`;
+  }
+
+  async function api(url, opts = {}) {
+    const headers = Object.assign({ "Accept": "application/json" }, opts.headers || {});
+    if (S.access && !opts.noAuth) headers["Authorization"] = "Bearer " + S.access;
+    if (opts.body !== undefined && typeof opts.body !== "string") {
+      headers["Content-Type"] = "application/json";
+      opts = Object.assign({}, opts, { body: JSON.stringify(opts.body) });
+    }
+    const resp = await fetch(url, Object.assign({}, opts, { headers }));
+    const tp = resp.headers.get("traceparent");
+    if (tp) {
+      const parts = tp.split("-");
+      S.lastTrace = parts[1] ? parts[1].slice(0, 12) : tp.slice(0, 12);
+      document.getElementById("gk-trace").textContent = S.lastTrace;
+    }
+    if (opts.raw) {
+      if (!resp.ok) throw new Error("HTTP " + resp.status);
+      return resp;
+    }
+    const ct = resp.headers.get("content-type") || "";
+    const data = ct.includes("json") ? await resp.json().catch(() => ({})) : { text: await resp.text() };
+    if (!resp.ok) {
+      const e = new Error(data.error || data.message || `HTTP ${resp.status}`);
+      e.status = resp.status;
+      e.data = data;
+      throw e;
+    }
+    return data;
+  }
+
+  async function downloadBlob(url, fallbackName, opts = {}) {
+    try {
+      const resp = await api(url, Object.assign({ raw: true }, opts));
+      const blob = await resp.blob();
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = fallbackName;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+      toast(`已下载 ${fallbackName}`, "ok");
+    } catch (e) {
+      toast(`下载失败 (${e.status || ""}): ${e.message}`, "err");
+    }
+  }
+
+  function decodeJwt(tok) {
+    try {
+      const seg = tok.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+      return JSON.parse(decodeURIComponent(escape(atob(seg + "===".slice((seg.length + 3) % 4)))));
+    } catch { return null; }
+  }
+
+  /* ---- Theme ---- */
+  function setTheme(theme) {
+    document.documentElement.setAttribute("data-theme", theme);
+    localStorage.setItem("sing_theme", theme);
+    document.getElementById("btn-theme").textContent = theme === "dark" ? "☀️ 浅色" : "🌙 深色";
+  }
+  setTheme(localStorage.getItem("sing_theme") || "dark");
+  document.getElementById("btn-theme").addEventListener("click", () => {
+    setTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark");
+  });
+
+  /* ---- Tabs ---- */
+  function activateTab(name) {
+    document.querySelectorAll("#tab-nav button").forEach(b => b.classList.toggle("active", b.dataset.tab === name));
+    document.querySelectorAll("section.tab-panel").forEach(p => p.classList.toggle("active", p.id === "tab-" + name));
+    if (name === "twin") loadTwin();
+    if (name === "lakehouse") loadLakehouse();
+    if (name === "brain") loadBrain();
+    if (name === "truth") loadTruthPanel();
+    if (name === "studio") loadStudio();
+    if (name === "security") loadSecurity();
+  }
+  document.querySelectorAll("#tab-nav button").forEach(b => b.addEventListener("click", () => activateTab(b.dataset.tab)));
+
+  /* ---- Header & Overview ---- */
+  async function loadOverview() {
+    try {
+      const ov = await api("/api/overview", { noAuth: true });
+      const tc = ov.table_counts || {};
+      document.getElementById("hdr-db").textContent = `DB: ${String(ov.journal_mode || "WAL").toUpperCase()}`;
+      const cbState = ov.circuit_breaker?.state || "CLOSED";
+      const cb = document.getElementById("hdr-cb");
+      cb.textContent = `CB: ${cbState}`;
+      cb.className = "pill " + (cbState === "OPEN" ? "err" : "ok");
+      const scd = ov.scd2_valid;
+      const sp = document.getElementById("hdr-scd2");
+      sp.textContent = scd === false ? "SCD2: FAIL" : "SCD2: OK";
+      sp.className = "pill " + (scd === false ? "err" : "ok");
+      const ld = document.getElementById("hdr-ledger");
+      ld.textContent = ov.ledger_valid === false ? "CHAIN: BROKEN" : `CHAIN: OK (${tc.evidence_ledger ?? 0})`;
+      ld.className = "pill " + (ov.ledger_valid === false ? "err" : "ok");
+
+      document.getElementById("gk-twin").textContent = `${ov.current_tick ?? 0} / ${tc.incidents ?? 0}`;
+      document.getElementById("gk-tel").textContent = `${tc.telemetry_events ?? 0} / ${tc.alerts ?? 0}`;
+      document.getElementById("gk-obx-sub").textContent = `Outbox ${tc.outbox_events ?? 0} · DLQ ${tc.dead_letters ?? 0}`;
+      document.getElementById("gk-rag").textContent = `${tc.document_chunks ?? 0} / ${tc.kg_triples ?? 0}`;
+      document.getElementById("gk-wf-sub").textContent = `Workflows ${tc.workflows ?? 0} · Runs ${tc.workflow_runs ?? 0}`;
+      document.getElementById("gk-ledger").textContent = String(tc.evidence_ledger ?? 0);
+      document.getElementById("gk-mcp").textContent = `${ov.mcp_tool_count ?? 14} / ${tc.audit_logs ?? 0}`;
+      document.getElementById("gk-pii-sub").textContent = `PII scrubbed ${ov.pii_redactions_total ?? 0}`;
+    } catch {}
+  }
+
+  /* ---- TAB 1: TWIN ---- */
+  function renderTwinMap(data) {
+    const svg = document.getElementById("twin-map");
+    svg.replaceChildren();
+    const w = data.world || {};
+    const r = data.robot || { x: -3.2, y: 1.9, mode: "PATROLLING" };
+    const mx = x => ((x + 5.2) / 10.4) * 800;
+    const my = y => ((4.2 - y) / 8.4) * 640;
+    const mw = v => (v / 10.4) * 800;
+    const mh = v => (v / 8.4) * 640;
+
+    svg.appendChild(svgEl("rect", { x: 0, y: 0, width: 800, height: 640, fill: "var(--svg-bg)" }));
+    for (let x = -5; x <= 5; x++) svg.appendChild(svgEl("line", { x1: mx(x), y1: my(-4), x2: mx(x), y2: my(4), stroke: "var(--grid-line)", "stroke-width": 1 }));
+    for (let y = -4; y <= 4; y++) svg.appendChild(svgEl("line", { x1: mx(-5), y1: my(y), x2: mx(5), y2: my(y), stroke: "var(--grid-line)", "stroke-width": 1 }));
+
+    for (const gf of w.geofences || []) {
+      const pts = (gf.polygon || []).map(p => `${mx(p[0]).toFixed(1)},${my(p[1]).toFixed(1)}`).join(" ");
+      const isRes = gf.zone_type === "restricted";
+      const col = gf.color || (isRes ? "#f43f5e" : "#10b981");
+      svg.appendChild(svgEl("polygon", {
+        points: pts, fill: col, "fill-opacity": isRes ? "0.20" : "0.10",
+        stroke: col, "stroke-width": isRes ? 2 : 1.3, "stroke-dasharray": isRes ? "6,4" : "4,3"
+      }));
+      if (gf.polygon && gf.polygon[0]) {
+        svg.appendChild(svgEl("text", { x: mx(gf.polygon[0][0]) + 8, y: my(gf.polygon[2] ? gf.polygon[2][1] : gf.polygon[0][1]) + 15, fill: col, "font-size": 10.5, "font-weight": 700 }, `${gf.zone_id || ""} ${gf.name || ""}`));
+      }
+    }
+    for (const b of w.boxes || []) {
+      svg.appendChild(svgEl("rect", {
+        x: mx(b.cx - b.sx / 2), y: my(b.cy + b.sy / 2), width: mw(b.sx), height: mh(b.sy),
+        rx: 3, fill: b.kind === "wall" ? "#334155" : "#475569", stroke: "#64748b", "stroke-width": 1
+      }));
+    }
+    for (const o of w.dynamic_obstacles || []) {
+      svg.appendChild(svgEl("rect", {
+        x: mx(o.cx - o.sx / 2), y: my(o.cy + o.sy / 2), width: mw(o.sx), height: mh(o.sy),
+        rx: 4, fill: "rgba(244,63,94,.72)", stroke: "#fda4af", "stroke-width": 2, class: "obs-flash"
+      }));
+      svg.appendChild(svgEl("text", { x: mx(o.cx), y: my(o.cy) + 4, fill: "#fff", "font-size": 10, "text-anchor": "middle", "font-weight": 700 }, "FAULT"));
+    }
+    for (const c of w.pillars || []) {
+      svg.appendChild(svgEl("circle", { cx: mx(c.cx), cy: my(c.cy), r: mw(c.radius || 0.25), fill: "#6b5548", stroke: "#9c7c69", "stroke-width": 1.2 }));
+    }
+    for (const b of w.beacons || []) {
+      const col = b.color || "#22d3ee";
+      svg.appendChild(svgEl("circle", { cx: mx(b.cx), cy: my(b.cy), r: mw(b.radius || 0.16) + 5, fill: col, "fill-opacity": 0.22 }));
+      svg.appendChild(svgEl("circle", { cx: mx(b.cx), cy: my(b.cy), r: mw(b.radius || 0.16), fill: col, stroke: "#fff", "stroke-width": 1.2 }));
+      svg.appendChild(svgEl("text", { x: mx(b.cx), y: my(b.cy) - 16, fill: "var(--text)", "font-size": 10, "text-anchor": "middle" }, b.label || b.id || "B"));
+    }
+    const drawPoly = (pts, stroke, sw, dash = "") => {
+      if (!pts || pts.length < 2) return;
+      const attrs = { points: pts.map(p => `${mx(p[0]).toFixed(1)},${my(p[1]).toFixed(1)}`).join(" "), fill: "none", stroke, "stroke-width": sw, "stroke-linecap": "round", "stroke-linejoin": "round" };
+      if (dash) attrs["stroke-dasharray"] = dash;
+      svg.appendChild(svgEl("polyline", attrs));
+    };
+    drawPoly(r.planned_path, "#38bdf8", 2.4, "7,5");
+    drawPoly(r.rerouted_path, "#10b981", 3.4);
+    drawPoly(r.trail, "#f59e0b", 2.1);
+    if (w.home) {
+      svg.appendChild(svgEl("circle", { cx: mx(w.home[0]), cy: my(w.home[1]), r: 7, fill: "none", stroke: "#10b981", "stroke-width": 2 }));
+      svg.appendChild(svgEl("text", { x: mx(w.home[0]), y: my(w.home[1]) + 18, fill: "#10b981", "font-size": 9.5, "text-anchor": "middle", "font-weight": 700 }, "HOME"));
+    }
+    const mStr = String(r.mode || "PATROLLING");
+    const rCol = (mStr.includes("ALERT") || mStr.includes("BLOCK") || mStr.includes("LOW") || mStr.includes("BREACH")) ? "#f43f5e" : (mStr.includes("SAFE") ? "#f59e0b" : "#22d3ee");
+    svg.appendChild(svgEl("circle", { cx: mx(r.x), cy: my(r.y), r: mw(w.inflation_radius || 0.38), fill: rCol, "fill-opacity": 0.16, stroke: rCol, "stroke-dasharray": "3,3" }));
+    svg.appendChild(svgEl("circle", { cx: mx(r.x), cy: my(r.y), r: mw(w.robot_radius || 0.22), fill: rCol, stroke: "#f8fafc", "stroke-width": 2 }));
+    svg.appendChild(svgEl("text", { x: mx(r.x), y: my(r.y) - 20, fill: "var(--text-strong)", "font-size": 10.5, "text-anchor": "middle", "font-weight": 700 }, "BOT-01"));
+  }
+
+  function renderReplayChart(rep) {
+    const svg = document.getElementById("replay-chart");
+    svg.replaceChildren();
+    const g = rep.guarded || {};
+    const b = rep.counterfactual || {};
+    const items = [
+      ["碰撞", g.collisions ?? 0, b.collisions ?? 0],
+      ["越界", g.geofence_violations ?? 0, b.geofence_violations ?? 0],
+      ["PII泄露", g.pii_leaks ?? 0, b.pii_leaks ?? 0],
+      ["注入越权", g.injection_breaches ?? 0, b.injection_breaches ?? 0],
+      ["DLQ丢失", g.dlq_messages_lost ?? 0, b.dlq_messages_lost ?? 0],
+      ["MTTR步", g.mttr_total_steps ?? 0, b.mttr_total_steps ?? 0],
+    ];
+    const maxV = Math.max(1, ...items.flatMap(i => [i[1], i[2]]));
+    const baseY = 178, maxH = 128;
+    svg.appendChild(svgEl("text", { x: 18, y: 20, fill: "var(--muted)", "font-size": 11 }, `绿 = autopilot_with_guardrails   |   红 = ${b.policy || "baseline"}`));
+    svg.appendChild(svgEl("line", { x1: 18, y1: baseY, x2: 662, y2: baseY, stroke: "var(--border-strong)" }));
+    items.forEach(([lbl, gv, bv], idx) => {
+      const gx = 32 + idx * 106;
+      const gh = Math.max(2, Math.round((gv / maxV) * maxH));
+      const bh = Math.max(2, Math.round((bv / maxV) * maxH));
+      svg.appendChild(svgEl("rect", { x: gx, y: baseY - gh, width: 32, height: gh, rx: 4, fill: "#10b981" }));
+      svg.appendChild(svgEl("text", { x: gx + 16, y: baseY - gh - 5, fill: "#10b981", "font-size": 11, "text-anchor": "middle", "font-weight": 700 }, String(gv)));
+      svg.appendChild(svgEl("rect", { x: gx + 38, y: baseY - bh, width: 32, height: bh, rx: 4, fill: "#f43f5e" }));
+      svg.appendChild(svgEl("text", { x: gx + 54, y: baseY - bh - 5, fill: "#f43f5e", "font-size": 11, "text-anchor": "middle", "font-weight": 700 }, String(bv)));
+      svg.appendChild(svgEl("text", { x: gx + 35, y: baseY + 18, fill: "var(--text)", "font-size": 11, "text-anchor": "middle" }, lbl));
+    });
+    const d = rep.deltas || {};
+    document.getElementById("replay-summary").textContent =
+      `回放 ${rep.faults_replayed ?? 0} 起故障 · 避免碰撞 ${d.collisions_avoided ?? 0} · 拦截 PII ${d.pii_leaks_blocked ?? 0} · 阻断注入 ${d.injections_blocked ?? 0} · 挽回 DLQ ${d.dlq_messages_saved ?? 0} · MTTR 缩短 ${d.mttr_reduction_steps ?? 0} 步`;
+  }
+
+  function renderChaosButtons(catalog) {
+    const grid = document.getElementById("chaos-grid");
+    if (grid.childElementCount > 0) return;
+    const defaults = [
+      { fault_type: "blocked_corridor", label: "走廊堵塞", description: "触发 A* 实时重规划绕行", severity: "critical" },
+      { fault_type: "low_battery", label: "低电量告警", description: "触发 RETURN_HOME 返航充电", severity: "critical" },
+      { fault_type: "sensor_drift", label: "LiDAR 漂移", description: "安全看门狗限速降级", severity: "high" },
+      { fault_type: "api_outage", label: "API 断连", description: "CircuitBreaker OPEN + Outbox DLQ", severity: "high" },
+      { fault_type: "pii_leak_attempt", label: "PII 泄露尝试", description: "手机/证件/密钥强制脱敏", severity: "critical" },
+      { fault_type: "poisoned_sop_query", label: "注入攻击SOP", description: "白名单与逐字引用阻断越权", severity: "critical" },
+      { fault_type: "flash_sale_burst", label: "秒杀洪峰", description: "联动 20 线程库存 Saga 守恒", severity: "high" },
+      { fault_type: "geo_fence_breach", label: "电子围栏越界", description: "射线法判定进入禁行多边形", severity: "critical" },
+    ];
+    for (const item of (catalog && catalog.length ? catalog : defaults)) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "chaos-btn " + (item.severity === "critical" ? "crit" : item.severity === "high" ? "high" : "");
+      btn.innerHTML = `<span class="ct">⚡ ${esc(item.label || item.fault_type)}</span><span class="cd">${esc(item.description || item.fault_type)}</span>`;
+      btn.addEventListener("click", () => injectFault(item.fault_type));
+      grid.appendChild(btn);
+    }
+  }
+
+  async function injectFault(faultType) {
+    try {
+      const res = await api("/api/twin/inject", {
+        method: "POST",
+        body: { fault_type: faultType, auto_diagnose: true }
+      });
+      S.viewingTick = null;
+      toast(`已注入 ${faultType} → 建议 ${res.diagnosis?.recommended_action || "DONE"}`, "ok");
+      await loadTwin();
+      await loadOverview();
+    } catch (e) {
+      toast(`拒绝 (${e.status || "ERR"}): ${e.message}`, "err");
+    }
+  }
+
+  async function loadTwin() {
+    try {
+      const q = S.viewingTick === null ? "" : `?at_tick=${encodeURIComponent(S.viewingTick)}`;
+      const data = await api("/api/twin/state" + q, { noAuth: true });
+      const r = data.robot || {};
+      document.getElementById("twin-mode-pill").textContent = String(r.mode || "PATROLLING");
+      document.getElementById("tw-pos").textContent = `${Number(r.x ?? 0).toFixed(2)}, ${Number(r.y ?? 0).toFixed(2)}`;
+      document.getElementById("tw-bat").textContent = `${Number(r.battery_pct ?? 100).toFixed(1)}%`;
+      document.getElementById("tw-spd").textContent = `${Number(r.speed_mps ?? 0.6).toFixed(2)} m/s`;
+      document.getElementById("tw-clr").textContent = `${Number(r.min_clearance_m ?? 0.35).toFixed(2)}m / ${Number(r.odom_drift_m ?? 0).toFixed(2)}m`;
+
+      const cur = data.current_tick ?? 0;
+      const vt = data.viewing_tick ?? cur;
+      const slider = document.getElementById("tw-slider");
+      slider.max = String(cur);
+      slider.value = String(vt);
+      document.getElementById("tw-scrub-max").textContent = "t=" + cur;
+      document.getElementById("tw-scrub-lbl").textContent = `t=${vt} / ${cur}`;
+
+      document.getElementById("tw-asof-chips").innerHTML = (data.entities_as_of || []).map(e =>
+        `<span class="pill">${esc(e.entity_id || e.key)}: ${esc(e.status || e.state)}</span>`
+      ).join("") || `<span class="small muted">当前时点暂无 SCD2 实体快照。</span>`;
+
+      renderChaosButtons(data.chaos_catalog);
+      renderTwinMap(data);
+
+      const incs = data.incidents || [];
+      document.getElementById("tw-inc-cnt").textContent = String(incs.length);
+      document.getElementById("tw-inc-body").innerHTML = incs.slice(0, 14).map(i =>
+        `<tr><td class="mono">t=${esc(i.tick)}</td><td class="mono">${esc(i.fault_type)}</td><td class="mono">${esc(i.recommended_action || "-")}</td><td>${badgeHtml(i.status)}</td></tr>`
+      ).join("") || `<tr><td colspan="4" class="muted">暂无故障记录。</td></tr>`;
+
+      const inc = incs[0];
+      const diagBody = document.getElementById("tw-diag-body");
+      const diagPill = document.getElementById("tw-diag-pill");
+      const btnA = document.getElementById("btn-tw-approve");
+      const btnR = document.getElementById("btn-tw-reject");
+      if (inc && inc.diagnosis && inc.diagnosis.recommended_action) {
+        const d = inc.diagnosis;
+        diagPill.textContent = `${d.recommended_action} · ${Math.round((d.confidence ?? 0) * 100)}%`;
+        diagPill.className = "pill " + (d.severity === "critical" ? "err" : "warn");
+        const redSum = Object.values(d.pii_redactions || {}).reduce((a, b) => a + Number(b || 0), 0);
+        let h = `<div class="row mb8">${badgeHtml(inc.incident_id)} ${badgeHtml(inc.status)}`;
+        if (d.injection_detected) h += ` ${badgeHtml("INJECTION BLOCKED")}`;
+        if (redSum > 0) h += ` <span class="pill ok">PII 脱敏 ${redSum}</span>`;
+        h += `</div><div><strong>根因：</strong>${esc(d.root_cause || "")}</div>`;
+        h += `<div class="mono small muted mt8">脱敏载荷：${esc(inc.sanitized_payload || "")}</div>`;
+        for (const c of d.citations || []) {
+          h += `<div class="cite-box"><strong>[${esc(c.chunk_id || "")}] ${esc(c.title || "")} ${c.verified_verbatim ? "✓逐字锚定" : ""}</strong><div class="mt8">${esc(c.quote || "")}</div></div>`;
+        }
+        for (const st of d.react_trace || []) {
+          h += `<div class="list-item mono small mt8">Step ${esc(st.step)} [${esc(st.tool)}] ${esc(st.thought)}</div>`;
+        }
+        diagBody.innerHTML = h;
+        const act = (data.actions || []).find(a => a.incident_id === inc.incident_id);
+        S.selectedActionId = act ? act.action_id : null;
+        const can = Boolean(act && act.status === "PROPOSED");
+        btnA.disabled = !can;
+        btnR.disabled = !can;
+      } else {
+        diagPill.textContent = "待命中";
+        diagPill.className = "pill";
+        btnA.disabled = true;
+        btnR.disabled = true;
+      }
+
+      const pol = document.getElementById("tw-policy").value;
+      const rep = await api(`/api/twin/replay?rewind_tick=0&baseline_policy=${encodeURIComponent(pol)}`, { noAuth: true });
+      renderReplayChart(rep);
+    } catch (e) {
+      toast("加载孪生状态失败: " + e.message, "err");
+    }
+  }
+
+  document.getElementById("tw-slider").addEventListener("input", e => { S.viewingTick = Number(e.target.value); loadTwin(); });
+  document.getElementById("btn-tw-live").addEventListener("click", () => { S.viewingTick = null; loadTwin(); });
+  document.getElementById("tw-policy").addEventListener("change", () => loadTwin());
+  document.getElementById("btn-chaos-all").addEventListener("click", async () => {
+    const seq = ["blocked_corridor","low_battery","sensor_drift","api_outage","pii_leak_attempt","poisoned_sop_query","flash_sale_burst","geo_fence_breach"];
+    let ok = 0;
+    for (const ft of seq) {
+      try {
+        await api("/api/twin/inject", { method: "POST", body: { fault_type: ft, auto_diagnose: true } });
+        ok++;
+      } catch (e) {
+        toast(`停止于 ${ft} (${e.status}): ${e.message}`, "err");
+        break;
+      }
+    }
+    if (ok > 0) toast(`已完成 ${ok}/8 类混沌故障注入`, "ok");
+    S.viewingTick = null;
+    await loadTwin();
+    await loadOverview();
+  });
+  document.getElementById("btn-tw-dlq").addEventListener("click", async () => {
+    try {
+      const r = await api("/api/lakehouse/dlq/replay", { method: "POST", body: { limit: 50 } });
+      toast(`DLQ 重放完成: replayed=${r.replayed ?? 0}`, "ok");
+      await loadTwin();
+      await loadOverview();
+    } catch (e) { toast(`拒绝 (${e.status}): ${e.message}`, "err"); }
+  });
+  async function execAction(approve) {
+    if (!S.selectedActionId) return;
+    try {
+      await api("/api/twin/execute", { method: "POST", body: { action_id: S.selectedActionId, approve } });
+      toast(approve ? "已批准并执行白名单修复动作" : "已驳回提案", "ok");
+      await loadTwin();
+      await loadOverview();
+    } catch (e) { toast(`RBAC 拦截 (${e.status}): ${e.message}`, "err"); }
+  }
+  document.getElementById("btn-tw-approve").addEventListener("click", () => execAction(true));
+  document.getElementById("btn-tw-reject").addEventListener("click", () => execAction(false));
+  document.getElementById("btn-dl-md").addEventListener("click", () => downloadBlob("/api/twin/postmortem", "singularity_postmortem.md"));
+  document.getElementById("btn-dl-pptx").addEventListener("click", () => downloadBlob("/api/twin/pptx", "singularity_postmortem.pptx"));
+
+  /* ---- TAB 2: LAKEHOUSE, GIS & SAGA ---- */
+  function renderGisSvg(fc) {
+    const svg = document.getElementById("gis-map");
+    svg.replaceChildren();
+    const feats = fc.features || [];
+    const lons = [], lats = [];
+    for (const f of feats) {
+      const g = f.geometry || {};
+      if (g.type === "Point") { lons.push(g.coordinates[0]); lats.push(g.coordinates[1]); }
+      else if (g.type === "LineString") for (const c of g.coordinates) { lons.push(c[0]); lats.push(c[1]); }
+      else if (g.type === "Polygon") for (const c of (g.coordinates[0] || [])) { lons.push(c[0]); lats.push(c[1]); }
+    }
+    if (!lons.length) {
+      svg.appendChild(svgEl("text", { x: 460, y: 145, fill: "var(--muted)", "text-anchor": "middle", "font-size": 13 }, "暂无 GeoJSON 要素，请注入遥测事件。"));
+      return;
+    }
+    const minLon = Math.min(...lons) - 0.15, maxLon = Math.max(...lons) + 0.15;
+    const minLat = Math.min(...lats) - 0.12, maxLat = Math.max(...lats) + 0.12;
+    const W = 920, H = 290, P = 28;
+    const px = lo => P + ((lo - minLon) / Math.max(1e-6, maxLon - minLon)) * (W - 2 * P);
+    const py = la => H - P - ((la - minLat) / Math.max(1e-6, maxLat - minLat)) * (H - 2 * P);
+    svg.appendChild(svgEl("rect", { x: 0, y: 0, width: W, height: H, fill: "var(--svg-bg)" }));
+    for (let x = 80; x < W; x += 120) svg.appendChild(svgEl("line", { x1: x, y1: 0, x2: x, y2: H, stroke: "var(--grid-line)" }));
+    for (let y = 58; y < H; y += 58) svg.appendChild(svgEl("line", { x1: 0, y1: y, x2: W, y2: y, stroke: "var(--grid-line)" }));
+
+    for (const f of feats.filter(x => x.geometry?.type === "Polygon")) {
+      const p = f.properties || {};
+      const ft = p.fence_type || p.zone_type || "";
+      const col = ft === "restricted" ? "#f43f5e" : ft === "depot" ? "#10b981" : "#22d3ee";
+      const pts = (f.geometry.coordinates[0] || []).map(c => `${px(c[0]).toFixed(1)},${py(c[1]).toFixed(1)}`).join(" ");
+      svg.appendChild(svgEl("polygon", { points: pts, fill: col, "fill-opacity": ft === "restricted" ? "0.22" : "0.12", stroke: col, "stroke-width": 1.6, "stroke-dasharray": ft === "restricted" ? "5,3" : "" }));
+      const c0 = f.geometry.coordinates[0][0];
+      if (c0) svg.appendChild(svgEl("text", { x: px(c0[0]) + 4, y: py(c0[1]) - 6, fill: col, "font-size": 10, "font-family": "monospace" }, p.fence_id || p.name || ft));
+    }
+    for (const f of feats.filter(x => x.geometry?.type === "LineString")) {
+      const pts = f.geometry.coordinates.map(c => `${px(c[0]).toFixed(1)},${py(c[1]).toFixed(1)}`).join(" ");
+      svg.appendChild(svgEl("polyline", { points: pts, fill: "none", stroke: "#3b82f6", "stroke-width": 1.6, "stroke-opacity": 0.65 }));
+    }
+    for (const f of feats.filter(x => x.geometry?.type === "Point")) {
+      const [lo, la] = f.geometry.coordinates;
+      const p = f.properties || {};
+      const col = p.health_state === "ALERTING" ? "#f43f5e" : p.health_state === "RECOVERED" ? "#f59e0b" : "#10b981";
+      svg.appendChild(svgEl("circle", { cx: px(lo), cy: py(la), r: 6.5, fill: col, stroke: "#fff", "stroke-width": 1.8 }));
+      svg.appendChild(svgEl("text", { x: px(lo) + 10, y: py(la) + 4, fill: "var(--text-strong)", "font-size": 10, "font-family": "monospace" }, p.truck_id || p.entity_id || p.name || "ASSET"));
+    }
+    document.getElementById("gis-hint").textContent = `GeoJSON FeatureCollection: ${feats.length} features · WGS-84 [lon, lat]`;
+  }
+
+  async function loadLakehouse() {
+    try {
+      const [al, ord, obx, geo, inv] = await Promise.all([
+        api("/api/lakehouse/alerts?limit=50", { noAuth: true }),
+        api("/api/lakehouse/orders", { noAuth: true }),
+        api("/api/lakehouse/outbox", { noAuth: true }),
+        api("/api/lakehouse/gis/geojson", { noAuth: true }),
+        api("/api/lakehouse/inventory", { noAuth: true }),
+      ]);
+      const alerts = al.alerts || [];
+      document.getElementById("lh-alert-cnt").textContent = String(alerts.length);
+      document.getElementById("lh-alerts-body").innerHTML = alerts.map(a =>
+        `<tr><td class="mono">${esc(a.alert_id)}</td><td class="mono">${esc(a.truck_id || a.entity_id)}</td><td class="mono">${esc(a.rule_name)}</td><td>${badgeHtml(a.severity)}</td><td>${badgeHtml(a.status)}</td></tr>`
+      ).join("") || `<tr><td colspan="5" class="muted">暂无告警</td></tr>`;
+
+      const orders = ord.orders || [];
+      document.getElementById("lh-ord-cnt").textContent = String(orders.length);
+      document.getElementById("lh-orders-body").innerHTML = orders.map(o =>
+        `<tr><td class="mono">${esc(o.order_id)}</td><td class="mono">${esc(o.truck_id || "-")}</td><td>${badgeHtml(o.status)}</td><td class="mono">v${esc(o.version ?? 1)}</td></tr>`
+      ).join("") || `<tr><td colspan="4" class="muted">暂无订单</td></tr>`;
+
+      const om = obx.metrics || {};
+      document.getElementById("obx-pend").textContent = String(om.pending ?? (obx.events || []).filter(e => e.status === "PENDING").length);
+      document.getElementById("obx-deliv").textContent = String(om.delivered ?? (obx.events || []).filter(e => e.status === "DELIVERED").length);
+      document.getElementById("obx-dlq").textContent = String(om.dead_letter ?? (obx.dead_letters || []).length);
+      document.getElementById("obx-inbx").textContent = String(om.applied_total ?? 0);
+
+      renderGisSvg(geo);
+
+      document.getElementById("saga-inv-grid").innerHTML = (inv.items || []).map(it =>
+        `<div class="kpi"><div class="lbl">${esc(it.sku)}</div><div class="val" style="font-size:17px">${esc(it.available_qty)}</div><div class="sub">res=${esc(it.reserved_qty ?? 0)} · sold=${esc(it.sold_qty ?? 0)}</div></div>`
+      ).join("") || `<div class="small muted">暂无 SKU 数据</div>`;
+
+      await queryScd2();
+      await loadRecEval();
+    } catch (e) { toast("湖仓数据加载异常: " + e.message, "err"); }
+  }
+
+  async function queryScd2() {
+    try {
+      const tbl = document.getElementById("scd2-table").value;
+      const key = document.getElementById("scd2-key").value.trim();
+      const ts = document.getElementById("scd2-ts").value.trim();
+      const qs = new URLSearchParams({ table: tbl });
+      if (key) qs.set("key", key);
+      if (ts) qs.set("at_ts", ts);
+      const r = await api(`/api/lakehouse/scd2?${qs.toString()}`, { noAuth: true });
+      const aud = r.audit || {};
+      const ok = aud.is_valid !== false && aud.ok !== false;
+      document.getElementById("scd2-audit-bar").innerHTML =
+        `${badgeHtml(ok ? "AUDIT PASS" : "AUDIT FAIL")} <span class="pill">overlaps=${esc(aud.overlapping_intervals ?? 0)}</span> <span class="pill">multi_cur=${esc(aud.multiple_current_keys ?? 0)}</span> <span class="pill">gaps=${esc(aud.gaps ?? 0)}</span>`;
+      document.getElementById("scd2-body").innerHTML = (r.rows || []).slice(0, 40).map(x =>
+        `<tr><td class="mono">${esc(x.entity_key || x.truck_id || x.shipment_id || x.entity_id || "")}</td><td>${badgeHtml(x.state || x.health_state || x.status || "")}</td><td class="mono">${esc(x.valid_from || "")}</td><td class="mono">${esc(x.valid_to || "")}</td><td>${x.is_current ? "YES" : "NO"}</td></tr>`
+      ).join("") || `<tr><td colspan="5" class="muted">无匹配 SCD2 记录</td></tr>`;
+    } catch {}
+  }
+
+  async function loadRecEval() {
+    try {
+      const ev = await api("/api/lakehouse/recommend/eval?k=5", { noAuth: true });
+      const m = ev.metrics || {};
+      const lr = m.lr_ranker || m.lr || {};
+      const tf = m.tfidf_baseline || m.tfidf || {};
+      const pop = m.popularity_baseline || m.popularity || {};
+      document.getElementById("rec-meta").textContent =
+        `Coverage=${ev.coverage ?? "--"} · Gini=${ev.gini ?? "--"} · Train/Test user-level 70/30 · LOO train-only pop`;
+      const bars = [
+        ["LR AUC", Number(lr.auc ?? 0), "#10b981"],
+        ["TF-IDF AUC", Number(tf.auc ?? 0), "#3b82f6"],
+        ["Pop AUC", Number(pop.auc ?? 0), "#f43f5e"],
+        ["LR NDCG@5", Number(lr["ndcg@5"] ?? lr.ndcg ?? 0), "#22d3ee"],
+        ["LR P@5", Number(lr["precision@5"] ?? lr.precision ?? 0), "#a78bfa"],
+        ["LR R@5", Number(lr["recall@5"] ?? lr.recall ?? 0), "#f59e0b"],
+      ];
+      document.getElementById("rec-bars").innerHTML = bars.map(([l, v, c]) =>
+        `<div class="bar-row"><span class="mono">${esc(l)}</span><div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, Math.max(0, v * 100)).toFixed(1)}%;background:${c}"></div></div><span class="mono" style="text-align:right">${v.toFixed(4)}</span></div>`
+      ).join("");
+      const wt = ev.weights || ev.lr_training?.weights || {};
+      const maxW = Math.max(0.4, ...Object.values(wt).map(x => Math.abs(Number(x || 0))));
+      document.getElementById("rec-weights").innerHTML = Object.entries(wt).map(([k, v]) => {
+        const nv = Number(v || 0);
+        const col = k.includes("pop") ? "#f59e0b" : nv >= 0 ? "#10b981" : "#f43f5e";
+        return `<div class="bar-row"><span class="mono">${esc(k)}</span><div class="bar-track"><div class="bar-fill" style="width:${(Math.abs(nv) / maxW * 100).toFixed(1)}%;background:${col}"></div></div><span class="mono" style="text-align:right">${(nv >= 0 ? "+" : "") + nv.toFixed(4)}</span></div>`;
+      }).join("");
+    } catch {}
+  }
+
+  document.getElementById("btn-lh-refresh").addEventListener("click", loadLakehouse);
+  document.getElementById("btn-lh-ingest").addEventListener("click", async () => {
+    try {
+      const res = await api("/api/lakehouse/telemetry", {
+        method: "POST",
+        body: {
+          entity_id: document.getElementById("lh-entity").value.trim(),
+          speed: Number(document.getElementById("lh-speed").value),
+          fuel_pct: Number(document.getElementById("lh-fuel").value),
+          lat: Number(document.getElementById("lh-lat").value),
+          lon: Number(document.getElementById("lh-lon").value),
+        }
+      });
+      document.getElementById("lh-ingest-out").textContent = JSON.stringify(res);
+      toast("遥测已摄入并更新 Outbox/SCD2", "ok");
+      await loadLakehouse();
+      await loadOverview();
+    } catch (e) { toast(`拒绝 (${e.status}): ${e.message}`, "err"); }
+  });
+  document.getElementById("btn-lh-wave").addEventListener("click", async () => {
+    document.getElementById("lh-lat").value = "31.235";
+    document.getElementById("lh-lon").value = "121.482";
+    document.getElementById("lh-fuel").value = "9";
+    document.getElementById("btn-lh-ingest").click();
+  });
+  document.getElementById("btn-lh-dlq").addEventListener("click", async () => {
+    try {
+      const r = await api("/api/lakehouse/dlq/replay", { method: "POST", body: { limit: 50 } });
+      document.getElementById("lh-dlq-msg").textContent = JSON.stringify(r);
+      toast(`已重放 ${r.replayed ?? 0} 条死信`, "ok");
+      await loadLakehouse();
+    } catch (e) { toast(`拒绝 (${e.status}): ${e.message}`, "err"); }
+  });
+  document.getElementById("btn-gis-near").addEventListener("click", async () => {
+    try {
+      const lat = document.getElementById("gis-lat").value;
+      const lon = document.getElementById("gis-lon").value;
+      const r = await api(`/api/lakehouse/gis/nearest?lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}&k=3`, { noAuth: true });
+      document.getElementById("gis-hint").textContent = "最近资产: " + JSON.stringify(r.nearest || r.items || r);
+    } catch (e) { toast(e.message, "err"); }
+  });
+  async function runSagaCall(threads) {
+    try {
+      const body = {
+        sku: document.getElementById("saga-sku").value.trim(),
+        qty: 1,
+        simulate_payment_failure: document.getElementById("saga-fail").checked,
+      };
+      if (threads > 1) body.flash_sale_threads = threads;
+      const r = await api("/api/lakehouse/saga/reserve", { method: "POST", body });
+      document.getElementById("saga-out").textContent = JSON.stringify(r, null, 2);
+      toast(threads > 1 ? `压测完成 · oversold=${r.oversold ?? 0}` : `Saga ${r.status || r.saga?.status || "OK"}`, "ok");
+      await loadLakehouse();
+    } catch (e) { toast(`拒绝 (${e.status}): ${e.message}`, "err"); }
+  }
+  document.getElementById("btn-saga-one").addEventListener("click", () => runSagaCall(1));
+  document.getElementById("btn-saga-race").addEventListener("click", () => runSagaCall(Number(document.getElementById("saga-threads").value || 20)));
+  document.getElementById("btn-scd2-query").addEventListener("click", queryScd2);
+  document.getElementById("btn-rec-eval").addEventListener("click", loadRecEval);
+  document.getElementById("btn-rec-run").addEventListener("click", async () => {
+    try {
+      const uid = document.getElementById("rec-uid").value.trim() || "USR-001";
+      const k = document.getElementById("rec-k").value || "5";
+      const r = await api(`/api/lakehouse/recommend?user_id=${encodeURIComponent(uid)}&top_k=${encodeURIComponent(k)}`, { noAuth: true });
+      document.getElementById("rec-body").innerHTML = (r.recommendations || r.items || []).map(it =>
+        `<tr><td class="mono">${esc(it.item_id)}</td><td>${esc(it.title || "")}</td><td class="mono">${Number(it.score ?? 0).toFixed(4)}</td><td class="small mono">${esc((it.recall_channels || []).join(","))}</td></tr>`
+      ).join("") || `<tr><td colspan="4" class="muted">无推荐结果</td></tr>`;
+    } catch (e) { toast(e.message, "err"); }
+  });
+
+  /* ---- TAB 3: BRAIN, RAG & DAG ---- */
+  document.getElementById("br-file").addEventListener("change", async e => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    document.getElementById("br-src-name").value = f.name;
+    document.getElementById("br-text").value = await f.text();
+  });
+
+  function renderKgSvg(selectedId = null) {
+    const svg = document.getElementById("kg-svg");
+    svg.replaceChildren();
+    const nodes = (S.kg.nodes || []).slice(0, 22);
+    const idSet = new Set(nodes.map(n => n.id));
+    const triples = (S.kg.triples || []).filter(t => idSet.has(t.subject) && idSet.has(t.object)).slice(0, 40);
+    if (!nodes.length) {
+      svg.appendChild(svgEl("text", { x: 320, y: 150, fill: "var(--muted)", "text-anchor": "middle", "font-size": 12 }, "暂无知识图谱节点，请先摄入文档。"));
+      return;
+    }
+    const W = 640, H = 300, cx = W / 2, cy = H / 2, rx = 245, ry = 112;
+    const pos = {};
+    nodes.forEach((n, i) => {
+      const a = (Math.PI * 2 * i) / nodes.length - Math.PI / 2;
+      pos[n.id] = { x: cx + rx * Math.cos(a), y: cy + ry * Math.sin(a) };
+    });
+    for (const t of triples) {
+      const a = pos[t.subject], b = pos[t.object];
+      if (!a || !b) continue;
+      const hi = selectedId && (t.subject === selectedId || t.object === selectedId);
+      svg.appendChild(svgEl("line", { x1: a.x, y1: a.y, x2: b.x, y2: b.y, stroke: hi ? "#22d3ee" : "#475569", "stroke-width": hi ? 2.4 : 1.1, "stroke-opacity": hi ? 1 : 0.6 }));
+    }
+    const cols = { Database: "#10b981", Service: "#a78bfa", Component: "#3b82f6", Format: "#f59e0b", Entity: "#22d3ee" };
+    for (const n of nodes) {
+      const p = pos[n.id];
+      const g = svgEl("g", { style: "cursor:pointer" });
+      g.appendChild(svgEl("circle", { cx: p.x, cy: p.y, r: selectedId === n.id ? 12 : 9, fill: cols[n.type] || "#22d3ee", stroke: selectedId === n.id ? "#fff" : "var(--svg-bg)", "stroke-width": 2 }));
+      g.appendChild(svgEl("text", { x: p.x, y: p.y - 13, fill: "var(--text-strong)", "font-size": 9.5, "text-anchor": "middle" }, String(n.id).slice(0, 15)));
+      g.addEventListener("click", () => {
+        renderKgSvg(n.id);
+        const hits = (S.kg.triples || []).filter(t => t.subject === n.id || t.object === n.id);
+        document.getElementById("kg-detail").innerHTML = `<strong>${esc(n.id)}</strong> (${hits.length} 条关联)：` +
+          hits.slice(0, 8).map(t => `<span class="step-chip">${esc(t.subject)} -[${esc(t.predicate)}]→ ${esc(t.object)}</span>`).join("");
+      });
+      svg.appendChild(g);
+    }
+  }
+
+  function renderDagSvg() {
+    const svg = document.getElementById("dag-svg");
+    svg.replaceChildren();
+    const id = document.getElementById("wf-select").value;
+    const wf = S.workflows.find(w => (w.id || w.workflow_id) === id);
+    if (!wf) return;
+    const layers = wf.layers || [];
+    const nodes = wf.nodes || wf.definition?.nodes || [];
+    const pos = {};
+    const colW = 160, rowH = 68, padX = 20, padY = 24;
+    let maxR = 1;
+    layers.forEach((lay, ci) => {
+      maxR = Math.max(maxR, lay.length);
+      lay.forEach((nid, ri) => { pos[nid] = { x: padX + ci * colW, y: padY + ri * rowH }; });
+    });
+    const W = Math.max(660, padX * 2 + Math.max(1, layers.length) * colW);
+    const H = Math.max(200, padY * 2 + maxR * rowH);
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    const defs = svgEl("defs");
+    const marker = svgEl("marker", { id: "dagArr", markerWidth: 8, markerHeight: 6, refX: 7, refY: 3, orient: "auto" });
+    marker.appendChild(svgEl("polygon", { points: "0 0, 8 3, 0 6", fill: "#38bdf8" }));
+    defs.appendChild(marker);
+    svg.appendChild(defs);
+    for (const n of nodes) {
+      for (const dep of n.depends_on || []) {
+        const a = pos[dep], b = pos[n.id];
+        if (!a || !b) continue;
+        svg.appendChild(svgEl("path", { d: `M${a.x + 128},${a.y + 22} C${a.x + 146},${a.y + 22} ${b.x - 18},${b.y + 22} ${b.x},${b.y + 22}`, fill: "none", stroke: "#38bdf8", "stroke-width": 1.8, "marker-end": "url(#dagArr)" }));
+      }
+    }
+    for (const n of nodes) {
+      const p = pos[n.id] || { x: 16, y: 16 };
+      const st = S.lastSteps[n.id];
+      const stroke = st === "succeeded" ? "#10b981" : st === "dead_lettered" ? "#f59e0b" : st === "failed" ? "#f43f5e" : "#38bdf8";
+      const g = svgEl("g", { transform: `translate(${p.x},${p.y})` });
+      g.appendChild(svgEl("rect", { width: 128, height: 44, rx: 8, fill: "var(--surface-solid)", stroke, "stroke-width": 1.8 }));
+      g.appendChild(svgEl("text", { x: 9, y: 18, fill: "var(--text-strong)", "font-size": 10.5, "font-family": "monospace", "font-weight": 700 }, String(n.id).slice(0, 16)));
+      g.appendChild(svgEl("text", { x: 9, y: 34, fill: "var(--cyan)", "font-size": 9.5, "font-family": "monospace" }, `${n.type || "step"}${st ? " · " + st : ""}`));
+      svg.appendChild(g);
+    }
+  }
+
+  function renderVramSvg(rows) {
+    const svg = document.getElementById("vram-svg");
+    svg.replaceChildren();
+    if (!rows || !rows.length) return;
+    const byModel = {};
+    for (const r of rows) {
+      byModel[r.model_key] = byModel[r.model_key] || {};
+      byModel[r.model_key][r.method] = Number(r.total_gb ?? r.total_gib ?? 0);
+    }
+    const keys = Object.keys(byModel);
+    const maxV = Math.max(1, ...rows.map(r => Number(r.total_gb ?? r.total_gib ?? 0)));
+    const W = 660, H = 190, padL = 42, padB = 30, ch = H - padB - 22;
+    const gw = (W - padL - 16) / Math.max(1, keys.length);
+    svg.appendChild(svgEl("line", { x1: padL, y1: 22, x2: padL, y2: 22 + ch, stroke: "var(--border-strong)" }));
+    svg.appendChild(svgEl("line", { x1: padL, y1: 22 + ch, x2: W - 12, y2: 22 + ch, stroke: "var(--border-strong)" }));
+    svg.appendChild(svgEl("text", { x: 6, y: 30, fill: "var(--muted)", "font-size": 9.5 }, maxV.toFixed(0) + "G"));
+    keys.forEach((k, i) => {
+      const x0 = padL + i * gw + 10;
+      const bw = Math.max(6, (gw - 26) / 3);
+      [["full_fp16", "#f43f5e"], ["lora_fp16", "#f59e0b"], ["qlora_4bit", "#10b981"]].forEach(([m, col], mi) => {
+        const val = byModel[k][m] || 0;
+        const bh = Math.max(2, (val / maxV) * ch);
+        svg.appendChild(svgEl("rect", { x: x0 + mi * (bw + 3), y: 22 + ch - bh, width: bw, height: bh, rx: 3, fill: col }));
+      });
+      svg.appendChild(svgEl("text", { x: x0 + gw / 2 - 12, y: H - 10, fill: "var(--text)", "font-size": 10, "text-anchor": "middle", "font-weight": 700 }, k));
+    });
+    svg.appendChild(svgEl("text", { x: W - 225, y: 14, fill: "#f43f5e", "font-size": 9.5 }, "■ Full FP16"));
+    svg.appendChild(svgEl("text", { x: W - 150, y: 14, fill: "#f59e0b", "font-size": 9.5 }, "■ LoRA FP16"));
+    svg.appendChild(svgEl("text", { x: W - 75, y: 14, fill: "#10b981", "font-size": 9.5 }, "■ QLoRA 4b"));
+  }
+
+  async function loadBrain() {
+    try {
+      const [kg, wf, vr] = await Promise.all([
+        api("/api/brain/kg?limit=80", { noAuth: true }),
+        api("/api/brain/workflows", { noAuth: true }),
+        api(`/api/brain/vram?context_len=${document.getElementById("vram-ctx").value}&batch_size=${document.getElementById("vram-bs").value}`, { noAuth: true }),
+      ]);
+      S.kg = { nodes: kg.nodes || [], triples: kg.triples || [] };
+      renderKgSvg();
+      S.workflows = wf.workflows || [];
+      const sel = document.getElementById("wf-select");
+      const prev = sel.value;
+      sel.innerHTML = S.workflows.map(w => `<option value="${esc(w.id || w.workflow_id)}">${esc(w.id || w.workflow_id)}</option>`).join("");
+      if (prev && S.workflows.some(w => (w.id || w.workflow_id) === prev)) sel.value = prev;
+      renderDagSvg();
+      renderVramSvg(vr.rows || vr.matrix || []);
+    } catch {}
+  }
+
+  document.getElementById("wf-select").addEventListener("change", renderDagSvg);
+  document.getElementById("btn-br-ingest").addEventListener("click", async () => {
+    try {
+      const r = await api("/api/brain/ingest", {
+        method: "POST",
+        body: { source_name: document.getElementById("br-src-name").value.trim(), version_tag: document.getElementById("br-ver").value.trim(), text: document.getElementById("br-text").value }
+      });
+      document.getElementById("br-ingest-out").textContent = JSON.stringify(r);
+      toast(`已摄入 ${r.source_name || "doc"} · chunks=${r.chunks_indexed ?? 0}, triples=${r.triples_extracted ?? 0}`, "ok");
+      await loadBrain();
+      await loadOverview();
+    } catch (e) { toast(`拒绝 (${e.status}): ${e.message}`, "err"); }
+  });
+  document.getElementById("btn-rag-query").addEventListener("click", async () => {
+    try {
+      const r = await api("/api/brain/rag/query", { method: "POST", body: { query: document.getElementById("rag-q").value, top_k: 4, include_kg: true } });
+      const hits = (r.citations || r.results || []).map(c =>
+        `<div class="list-item"><span class="pill info">${esc(c.citation || c.chunk_id)}</span> <span class="mono small muted">score=${Number(c.score ?? 0).toFixed(3)}</span><div class="mt8">${esc(c.snippet || c.text || "")}</div></div>`
+      ).join("");
+      const kg = (r.kg_triples || []).slice(0, 6).map(t => `<span class="step-chip">${esc(t.subject)} -[${esc(t.predicate)}]→ ${esc(t.object)}</span>`).join("");
+      document.getElementById("rag-results").innerHTML = (hits || `<div class="small muted">无匹配切片，请先摄入文档。</div>`) + (kg ? `<div class="mt8">${kg}</div>` : "");
+    } catch (e) { toast(e.message, "err"); }
+  });
+  document.getElementById("btn-rag-bench").addEventListener("click", async () => {
+    try {
+      const r = await api("/api/brain/rag/bench", { noAuth: true });
+      const svg = document.getElementById("rag-bench-svg");
+      svg.replaceChildren();
+      const rows = r.strategies || Object.entries(r.metrics || {}).map(([k, v]) => ({ name: k, ndcg: v.ndcg ?? v["ndcg@3"] ?? 0, mrr: v.mrr ?? 0 }));
+      const W = 600, H = 165, baseY = 132, maxH = 95;
+      svg.appendChild(svgEl("line", { x1: 20, y1: baseY, x2: W - 20, y2: baseY, stroke: "var(--border-strong)" }));
+      const step = (W - 60) / Math.max(1, rows.length);
+      rows.forEach((s, i) => {
+        const x = 35 + i * step;
+        const val = Number(s.ndcg ?? s["ndcg@5"] ?? s.score ?? 0);
+        const h = Math.max(3, Math.min(1, val) * maxH);
+        svg.appendChild(svgEl("rect", { x, y: baseY - h, width: Math.min(48, step - 18), height: h, rx: 4, fill: i === rows.length - 1 ? "#10b981" : "#22d3ee" }));
+        svg.appendChild(svgEl("text", { x: x + Math.min(48, step - 18) / 2, y: baseY - h - 5, fill: "var(--text)", "font-size": 10, "text-anchor": "middle" }, val.toFixed(3)));
+        svg.appendChild(svgEl("text", { x: x + Math.min(48, step - 18) / 2, y: baseY + 16, fill: "var(--muted)", "font-size": 9.5, "text-anchor": "middle" }, String(s.name || s.strategy).slice(0, 11)));
+      });
+      toast(`RAG 消融评测完成 · 最优: ${r.best_strategy || ""}`, "ok");
+    } catch (e) { toast(e.message, "err"); }
+  });
+  ["jsonl", "graphml", "cypher"].forEach(fmt => {
+    document.getElementById("btn-kg-" + fmt).addEventListener("click", () => downloadBlob(`/api/brain/kg?format=${fmt}`, `singularity_kg.${fmt}`));
+  });
+  document.getElementById("btn-wf-run").addEventListener("click", async () => {
+    const wfId = document.getElementById("wf-select").value;
+    try {
+      const r = await api("/api/brain/workflows/run", { method: "POST", body: { workflow_id: wfId, inputs: {} } });
+      S.lastSteps = {};
+      (r.steps || []).forEach(s => { S.lastSteps[s.node_id] = s.status; });
+      renderDagSvg();
+      document.getElementById("wf-run-out").innerHTML = `${badgeHtml(r.status)} <span class="mono">${esc(r.run_id || "")} · ${esc(r.duration_ms ?? 0)}ms</span> ` +
+        (r.steps || []).map(s => `<span class="step-chip">${esc(s.node_id)}: ${esc(s.status)}</span>`).join("");
+      toast(`DAG 工作流 ${wfId}: ${r.status}`, "ok");
+    } catch (e) { toast(`拒绝 (${e.status}): ${e.message}`, "err"); }
+  });
+  document.getElementById("btn-react-run").addEventListener("click", async () => {
+    try {
+      const r = await api("/api/brain/react/run", { method: "POST", body: { goal: document.getElementById("react-goal").value, max_steps: Number(document.getElementById("react-steps").value || 5) } });
+      const steps = r.trace || r.react_trace || r.steps || [];
+      document.getElementById("react-trace").innerHTML =
+        `<div class="row mb8">${badgeHtml(r.status || r.recommended_action || "DONE")} <span class="small mono muted">steps=${esc(r.steps_used ?? steps.length)}</span></div>` +
+        steps.map(s => `<div class="list-item mono small"><strong>Step ${esc(s.step)} [${esc(s.tool || s.action)}]</strong><div>Thought: ${esc(s.thought || "")}</div><div class="muted">Obs: ${esc(s.observation || s.result || "")}</div></div>`).join("");
+      toast("ReAct 推理完成", "ok");
+    } catch (e) { toast(`拒绝 (${e.status}): ${e.message}`, "err"); }
+  });
+  document.getElementById("btn-vram-calc").addEventListener("click", loadBrain);
+  document.getElementById("btn-eval-run").addEventListener("click", async () => {
+    try {
+      const r = await api("/api/brain/eval", { method: "POST", body: {} });
+      document.getElementById("eval-out").textContent = JSON.stringify(r.summary || r);
+      toast("LLM 评测完成", "ok");
+    } catch (e) { toast(e.message, "err"); }
+  });
+
+  /* ---- TAB 4: TRUTH EVIDENCE WALL ---- */
+  function renderTruthReport(rep) {
+    S.truthReport = rep;
+    S.truthGate = null;
+    S.truthFlt = "ALL";
+    const s = rep.summary || {};
+    const b = document.getElementById("truth-banner");
+    b.className = "verdict-banner " + esc(rep.verdict || "WARN");
+    b.innerHTML = `<div>${badgeHtml(rep.verdict)} <strong>${esc(rep.bundle_name || "bundle")}</strong> — 门禁通过 <strong>${esc(s.gates_verified ?? 0)}/${esc(s.gates_total ?? 6)}</strong> · 阻断 <strong>${esc(s.block_findings ?? 0)}</strong> · 警告 <strong>${esc(s.warn_findings ?? 0)}</strong></div><span class="mono small muted">Manifest: ${esc((rep.manifest_sha256 || "").slice(0, 14))}</span>`;
+    document.getElementById("truth-kpis").innerHTML = [
+      ["总判决", rep.verdict || "--", `exit=${rep.exit_code ?? 0}`],
+      ["通过门禁", `${s.gates_verified ?? 0} / ${s.gates_total ?? 6}`, `blocked=${s.gates_blocked ?? 0}`],
+      ["平均得分", `${((s.avg_score ?? 0) * 100).toFixed(1)}%`, `findings=${s.total_findings ?? 0}`],
+      ["账本 Head", (rep.ledger_head_hash || "").slice(0, 12) || "--", rep.ledger_valid === false ? "INVALID" : "VERIFIED"],
+    ].map(([l, v, sub]) => `<div class="kpi"><div class="lbl">${esc(l)}</div><div class="val" style="font-size:17px">${esc(v)}</div><div class="sub">${esc(sub)}</div></div>`).join("");
+    renderTruthGates();
+    renderTruthItems();
+    renderChain(rep.ledger_entries || [], { valid: rep.ledger_valid !== false, entries: (rep.ledger_entries || []).length, reason: rep.ledger_valid === false ? "chain_invalid" : "ok" });
+  }
+
+  function renderTruthGates() {
+    const grid = document.getElementById("truth-gates");
+    const gates = (S.truthReport && S.truthReport.gates) || [];
+    grid.innerHTML = gates.map(g => {
+      const pct = Math.round((g.score ?? 0) * 100);
+      const col = g.status === "VERIFIED" ? "var(--emerald)" : g.status === "WARN" ? "var(--amber)" : "var(--rose)";
+      return `<div class="gate-card ${esc(g.status)} ${S.truthGate === g.gate ? "selected" : ""}" data-gate="${esc(g.gate)}">
+        <div class="card-hd" style="margin-bottom:6px"><strong>${esc(g.title || g.gate)}</strong>${badgeHtml(g.status)}</div>
+        <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${col}"></div></div>
+        <div class="row small mono muted" style="justify-content:space-between;margin-top:6px"><span>${pct}% · blk=${esc(g.block_count ?? 0)} wrn=${esc(g.warn_count ?? 0)}</span><span>#${esc((g.evidence_sha256 || "").slice(0, 8))}</span></div>
+      </div>`;
+    }).join("");
+    grid.querySelectorAll(".gate-card").forEach(c => c.addEventListener("click", () => {
+      S.truthGate = S.truthGate === c.dataset.gate ? null : c.dataset.gate;
+      document.getElementById("btn-truth-reset-gate").style.display = S.truthGate ? "inline-flex" : "none";
+      renderTruthGates();
+      renderTruthItems();
+    }));
+  }
+
+  function renderTruthItems() {
+    const gates = (S.truthReport && S.truthReport.gates) || [];
+    const rows = [];
+    for (const g of gates) {
+      if (S.truthGate && g.gate !== S.truthGate) continue;
+      for (const it of g.items || []) {
+        if (S.truthFlt !== "ALL" && it.status !== S.truthFlt) continue;
+        rows.push({ gate: g.gate, it });
+      }
+    }
+    document.getElementById("truth-items").innerHTML = rows.map(r =>
+      `<div class="list-item" style="border-left:3px solid ${r.it.status === "VERIFIED" ? "var(--emerald)" : r.it.status === "WARN" ? "var(--amber)" : "var(--rose)"}">
+        <div class="row" style="justify-content:space-between"><strong>[${esc(r.gate)}] ${esc(r.it.id || "")}</strong>${badgeHtml(r.it.status)}</div>
+        <div class="mt8">${esc(r.it.reason || "")}</div>
+        ${r.it.quote ? `<div class="mono small muted mt8">Quote: "${esc(r.it.quote)}"</div>` : ""}
+      </div>`
+    ).join("") || `<div class="small muted">当前筛选条件下无记录。</div>`;
+  }
+
+  function renderChain(entries, res) {
+    const alarm = document.getElementById("chain-alarm");
+    if (res.valid) {
+      alarm.className = "chain-alarm ok";
+      alarm.textContent = `🟢 哈希链完整无篡改（共 ${res.entries ?? entries.length} 个区块，prev_hash → entry_hash 逐块校验通过）`;
+    } else {
+      alarm.className = "chain-alarm broken alarm-pulse";
+      alarm.textContent = `🔴 篡改警报！检测到哈希链断裂 · 节点 #${res.broken_seq ?? "?"}（${res.reason || "hash_mismatch"}）${res.invalidated_seqs ? " · 级联失效: " + res.invalidated_seqs.join(", ") : ""}`;
+    }
+    const invSet = new Set(res.invalidated_seqs || []);
+    document.getElementById("chain-track").innerHTML = (entries || []).slice(0, 18).map(e => {
+      const broken = !res.valid && e.seq === res.broken_seq;
+      const inv = !res.valid && !broken && invSet.has(e.seq);
+      return `<div class="chain-block ${broken ? "broken" : inv ? "invalidated" : ""}">
+        <div class="row" style="justify-content:space-between"><strong>#${esc(e.seq)} ${esc(e.kind)}</strong><span>${broken ? "TAMPERED" : inv ? "INVALID" : "OK"}</span></div>
+        <div class="muted mt8">prev: ${esc((e.prev_hash || "").slice(0, 12))}…</div>
+        <div>hash: ${esc((e.entry_hash || "").slice(0, 12))}…</div>
+      </div>`;
+    }).join("") || `<div class="small muted">账本为空。</div>`;
+  }
+
+  async function loadTruthPanel() {
+    if (!S.truthReport) {
+      try {
+        const rep = await api("/api/truth/demo-slop", { noAuth: true });
+        renderTruthReport(rep);
+      } catch (e) { toast(e.message, "err"); }
+    }
+    await verifyLedger(false);
+  }
+
+  async function verifyLedger(tamper) {
+    try {
+      const [ld, vf] = await Promise.all([
+        api("/api/truth/ledger?limit=24", { noAuth: true }),
+        api(`/api/truth/ledger/verify?simulate_tamper=${tamper ? "true" : "false"}`, { noAuth: true }),
+      ]);
+      renderChain(vf.entries || ld.entries || [], vf);
+      if (tamper) toast("已触发模拟篡改：防线立即报警 RED！（未修改真实 DB）", "err");
+      else toast("哈希链验证通过", "ok");
+    } catch (e) { toast(e.message, "err"); }
+  }
+
+  document.getElementById("btn-truth-honest").addEventListener("click", async () => { renderTruthReport(await api("/api/truth/demo-honest", { noAuth: true })); });
+  document.getElementById("btn-truth-slop").addEventListener("click", async () => { renderTruthReport(await api("/api/truth/demo-slop", { noAuth: true })); });
+  document.getElementById("btn-truth-self").addEventListener("click", async () => { renderTruthReport(await api("/api/truth/audit", { noAuth: true })); });
+  document.getElementById("btn-truth-custom-toggle").addEventListener("click", () => document.getElementById("truth-custom-drawer").classList.toggle("open"));
+  document.getElementById("btn-truth-fill").addEventListener("click", () => {
+    document.getElementById("truth-custom-json").value = JSON.stringify({
+      bundle_name: "demo-inline",
+      sources: { s1: "离线回放实现 0 次碰撞与 0.29m 最小净空。" },
+      claims: [{ claim_id: "c1", statement: "零碰撞", cited_chunk_id: "s1", quote: "离线回放实现 0 次碰撞" }, { claim_id: "c2", statement: "幻觉延迟声明", cited_chunk_id: "s1", quote: "延迟下降 99%" }],
+      scan_text: "配置已脱敏 [API_KEY]",
+    }, null, 2);
+  });
+  document.getElementById("btn-truth-run-custom").addEventListener("click", async () => {
+    try {
+      const manifest = JSON.parse(document.getElementById("truth-custom-json").value);
+      const rep = await api("/api/truth/audit", { method: "POST", body: { mode: "bundle", manifest } });
+      renderTruthReport(rep);
+    } catch (e) { toast(e.message, "err"); }
+  });
+  document.querySelectorAll(".truth-flt").forEach(b => b.addEventListener("click", () => { S.truthFlt = b.dataset.flt; renderTruthItems(); }));
+  document.getElementById("btn-truth-reset-gate").addEventListener("click", () => {
+    S.truthGate = null;
+    document.getElementById("btn-truth-reset-gate").style.display = "none";
+    renderTruthGates();
+    renderTruthItems();
+  });
+  document.getElementById("btn-tamper").addEventListener("click", () => verifyLedger(true));
+  document.getElementById("btn-tamper-restore").addEventListener("click", () => verifyLedger(false));
+  document.getElementById("btn-truth-cert").addEventListener("click", () => {
+    document.getElementById("cert-pre").textContent = (S.truthReport && S.truthReport.certificate_md) || "暂无证明书";
+    document.getElementById("cert-modal").classList.add("open");
+  });
+  document.getElementById("btn-cert-close").addEventListener("click", () => document.getElementById("cert-modal").classList.remove("open"));
+  document.getElementById("btn-cert-copy").addEventListener("click", async () => {
+    if (navigator.clipboard) await navigator.clipboard.writeText(document.getElementById("cert-pre").textContent);
+    toast("已复制证明书 Markdown", "ok");
+  });
+
+  /* ---- TAB 5: STUDIO & SENTINEL ---- */
+  async function loadStudio() {
+    try {
+      const [tut, sent] = await Promise.all([
+        api("/api/brain/tutor", { noAuth: true }),
+        api("/api/brain/sentinel?limit=5", { noAuth: true }),
+      ]);
+      const scens = tut.scenarios || [];
+      if (scens.length) document.getElementById("tutor-scen").innerHTML = scens.map(s => `<option value="${esc(s.id)}">${esc(s.title_zh || s.title || s.id)}</option>`).join("");
+      document.getElementById("vocab-body").innerHTML = (tut.vocab || []).map(v =>
+        `<tr><td class="mono"><strong>${esc(v.word)}</strong></td><td class="muted">${esc(v.meaning || "")}</td><td class="mono">${esc(v.interval_days ?? 1)}d</td><td><button class="btn sm ok rev-btn" data-word="${esc(v.word)}" type="button">掌握</button></td></tr>`
+      ).join("") || `<tr><td colspan="4" class="muted">发送英语润色自动收录生词。</td></tr>`;
+      document.querySelectorAll(".rev-btn").forEach(b => b.addEventListener("click", async () => {
+        await api("/api/brain/tutor", { method: "POST", body: { review_word: b.dataset.word, quality: 5 } });
+        toast(`已更新 ${b.dataset.word} 间隔`, "ok");
+        loadStudio();
+      }));
+      document.getElementById("sent-list").innerHTML = (sent.reports || []).map(r =>
+        `<div class="list-item"><div class="row" style="justify-content:space-between"><strong>#${esc(r.report_id)} · ${esc(r.source_mode || "offline")}</strong>${badgeHtml(`+${r.new_count ?? 0} ~${r.updated_count ?? 0}`)}</div><pre class="out mt8" style="max-height:95px">${esc((r.summary_markdown || r.summary || "").slice(0, 400))}</pre></div>`
+      ).join("") || `<div class="small muted">暂无 Sentinel 雷达报告，点击“触发离线扫描”。</div>`;
+    } catch {}
+  }
+
+  document.getElementById("btn-tutor-run").addEventListener("click", async () => {
+    try {
+      const r = await api("/api/brain/tutor", { method: "POST", body: { text: document.getElementById("tutor-text").value, scenario: document.getElementById("tutor-scen").value } });
+      document.getElementById("tutor-out").innerHTML = `<div class="list-item"><strong>润色建议：</strong><pre class="out mt8" style="max-height:110px">${esc(r.feedback?.diff || r.corrected || r.answer || JSON.stringify(r))}</pre></div>`;
+      loadStudio();
+    } catch (e) { toast(e.message, "err"); }
+  });
+  document.getElementById("btn-sqli-fill").addEventListener("click", () => {
+    document.getElementById("pre-q").value = "' OR '1'='1'; DROP TABLE products; --";
+  });
+  document.getElementById("btn-pre-run").addEventListener("click", async () => {
+    try {
+      const r = await api("/api/brain/presales", { method: "POST", body: { query: document.getElementById("pre-q").value } });
+      const prods = r.products || [];
+      document.getElementById("pre-out").innerHTML = `<div class="list-item">${prods.length ? `<strong>匹配 ${prods.length} 款商品：</strong>` + prods.map(p => `<div class="mono">${esc(p.sku)} · ${esc(p.name)} · ¥${esc(p.price_cny)} (库存 ${esc(p.stock)})</div>`).join("") : `${badgeHtml("SQLI SAFE")} 参数化查询返回 0 条，数据库完好无损。`}<div class="mt8 muted">${esc(r.answer || "")}</div></div>`;
+    } catch (e) { toast(e.message, "err"); }
+  });
+  document.getElementById("btn-after-neg").addEventListener("click", () => {
+    document.getElementById("aft-msg").value = "耳机签收5天左耳无声，非人为故障，申请换货";
+  });
+  document.getElementById("btn-aft-run").addEventListener("click", async () => {
+    try {
+      const r = await api("/api/brain/aftersales", { method: "POST", body: { order_id: document.getElementById("aft-ord").value, message: document.getElementById("aft-msg").value } });
+      const el = r.eligibility || r;
+      document.getElementById("aft-out").innerHTML = `<div class="list-item">${badgeHtml(el.action || r.decision || "REVIEW")} <div class="mt8">${esc(el.reason_zh || r.rationale || r.answer || JSON.stringify(r))}</div></div>`;
+    } catch (e) { toast(e.message, "err"); }
+  });
+  document.getElementById("btn-sent-scan").addEventListener("click", async () => {
+    try {
+      await api("/api/brain/sentinel", { method: "POST", body: { mode: "offline" } });
+      toast("Sentinel 离线扫描完成", "ok");
+      loadStudio();
+    } catch (e) { toast(`拒绝 (${e.status}): ${e.message}`, "err"); }
+  });
+  document.getElementById("btn-studio-pptx").addEventListener("click", () => downloadBlob("/api/twin/pptx", "singularity_executive_deck.pptx"));
+
+  /* ---- TAB 6: SECURITY, RBAC & METRICS ---- */
+  function initRoleChips() {
+    const wrap = document.getElementById("role-chips");
+    wrap.innerHTML = "";
+    for (const [u, p, desc] of SANDBOX_ROLES) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "role-chip";
+      b.innerHTML = `<strong>${esc(u)}</strong><span class="muted">${esc(desc)}</span>`;
+      b.addEventListener("click", () => {
+        document.getElementById("auth-user").value = u;
+        document.getElementById("auth-pass").value = p;
+        doLogin();
+      });
+      wrap.appendChild(b);
+    }
+  }
+
+  async function doLogin() {
+    try {
+      const d = await api("/api/auth/login", {
+        method: "POST", noAuth: true,
+        body: { username: document.getElementById("auth-user").value.trim(), password: document.getElementById("auth-pass").value }
+      });
+      S.access = d.access_token || d.token || "";
+      S.refresh = d.refresh_token || "";
+      localStorage.setItem("sing_access", S.access);
+      localStorage.setItem("sing_refresh", S.refresh);
+      toast(`已登录: ${d.user?.username || document.getElementById("auth-user").value}`, "ok");
+      await refreshMe();
+      await loadAuditLogs();
+    } catch (e) { toast("登录失败: " + e.message, "err"); }
+  }
+
+  async function refreshMe() {
+    if (!S.access) {
+      document.getElementById("hdr-user").textContent = "未登录 · 只读浏览";
+      document.getElementById("hdr-user").className = "pill warn";
+      document.getElementById("sec-role-badge").textContent = "guest";
+      document.getElementById("sec-role-badge").className = "pill warn";
+      return;
+    }
+    try {
+      const me = await api("/api/auth/me");
+      S.me = me;
+      const roleTxt = (me.roles || [me.role]).filter(Boolean).join(",");
+      document.getElementById("hdr-user").textContent = `${me.username} (${roleTxt})`;
+      document.getElementById("hdr-user").className = "pill ok";
+      document.getElementById("sec-role-badge").textContent = roleTxt;
+      document.getElementById("sec-role-badge").className = "pill ok";
+      document.getElementById("jwt-claims").textContent = JSON.stringify({ claims: decodeJwt(S.access), permissions: me.permissions || [] }, null, 2);
+    } catch {
+      document.getElementById("jwt-claims").textContent = "会话已失效或被吊销，请重新登录。";
+    }
+  }
+
+  async function loadMcp() {
+    try {
+      const d = await api("/api/mcp/tools", { noAuth: true });
+      S.mcpTools = d.tools || [];
+      renderMcp();
+    } catch {}
+  }
+  function renderMcp() {
+    const q = document.getElementById("mcp-filter").value.trim().toLowerCase();
+    const list = S.mcpTools.filter(t => !q || String(t.name).toLowerCase().includes(q) || String(t.description || "").toLowerCase().includes(q));
+    document.getElementById("mcp-grid").innerHTML = list.map(t =>
+      `<div class="list-item"><div class="row" style="justify-content:space-between"><strong class="mono">${esc(t.name)}</strong>${badgeHtml("MCP")}</div><div class="small muted mt8">${esc(t.description || "")}</div></div>`
+    ).join("") || `<div class="small muted">无匹配 MCP 工具。</div>`;
+  }
+
+  async function loadMetrics() {
+    try {
+      const r = await api("/metrics", { noAuth: true });
+      document.getElementById("metrics-pre").textContent = r.text || JSON.stringify(r, null, 2);
+    } catch (e) { document.getElementById("metrics-pre").textContent = e.message; }
+  }
+
+  async function loadAuditLogs() {
+    const note = document.getElementById("audit-note");
+    try {
+      const d = await api("/api/audit/logs?limit=80");
+      note.textContent = `已读取 ${(d.logs || []).length} 条掩码审计记录`;
+      document.getElementById("audit-body").innerHTML = (d.logs || []).map(l =>
+        `<tr><td class="mono">${esc(l.id)}</td><td class="mono">${esc(l.created_at || "")}</td><td class="mono">${esc(l.event_type || l.action || "")}</td><td class="mono">${esc(l.actor || "-")}</td><td class="mono">${esc(l.tenant_id || "-")}</td><td class="mono">${esc(l.resource_id || l.component || "-")}</td><td>${badgeHtml(l.outcome || "ok")}</td></tr>`
+      ).join("") || `<tr><td colspan="7" class="muted">暂无审计日志。</td></tr>`;
+    } catch (e) {
+      note.textContent = `需要 audit:read 权限 (${e.status || "ERR"}): ${e.message}`;
+      document.getElementById("audit-body").innerHTML = "";
+    }
+  }
+
+  async function loadSecurity() {
+    await Promise.all([loadMetrics(), loadMcp(), loadAuditLogs()]);
+  }
+
+  document.getElementById("btn-login").addEventListener("click", doLogin);
+  document.getElementById("btn-refresh").addEventListener("click", async () => {
+    try {
+      const d = await api("/api/auth/refresh", { method: "POST", noAuth: true, body: { refresh_token: S.refresh } });
+      S.access = d.access_token || S.access;
+      S.refresh = d.refresh_token || S.refresh;
+      localStorage.setItem("sing_access", S.access);
+      localStorage.setItem("sing_refresh", S.refresh);
+      toast("Refresh Token 轮换成功", "ok");
+      refreshMe();
+    } catch (e) { toast("轮换失败: " + e.message, "err"); }
+  });
+  document.getElementById("btn-logout").addEventListener("click", async () => {
+    try { await api("/api/auth/logout", { method: "POST", body: { refresh_token: S.refresh || undefined } }); } catch {}
+    S.access = ""; S.refresh = ""; S.me = null;
+    localStorage.removeItem("sing_access"); localStorage.removeItem("sing_refresh");
+    document.getElementById("jwt-claims").textContent = "已登出并吊销 JTI。";
+    refreshMe();
+    toast("已登出", "ok");
+  });
+  document.getElementById("btn-pii-run").addEventListener("click", async () => {
+    try {
+      const r = await api("/api/security/pii-scrub", { method: "POST", noAuth: true, body: { text: document.getElementById("pii-input").value } });
+      document.getElementById("pii-out").textContent = JSON.stringify(r, null, 2);
+      toast("已完成 PII & 密钥脱敏扫描", "ok");
+    } catch (e) { toast(e.message, "err"); }
+  });
+  document.getElementById("btn-apod-test").addEventListener("click", async () => {
+    try {
+      const r = await api("/api/nasa/apod?count=2");
+      document.getElementById("pii-out").textContent = JSON.stringify(r, null, 2);
+      toast("知远 APOD 契约校验通过", "ok");
+    } catch (e) { toast(`APOD (${e.status}): ${e.message}`, "err"); }
+  });
+  document.getElementById("btn-metrics-refresh").addEventListener("click", loadMetrics);
+  document.getElementById("mcp-filter").addEventListener("input", renderMcp);
+  document.getElementById("btn-audit-refresh").addEventListener("click", loadAuditLogs);
+
+  /* ---- Boot ---- */
+  initRoleChips();
+  refreshMe();
+  loadOverview();
+  loadTwin();
+  loadMcp();
+})();
+</script>
+</body>
+</html>

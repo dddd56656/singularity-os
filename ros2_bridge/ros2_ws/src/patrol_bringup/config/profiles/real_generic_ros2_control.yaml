@@ -1,0 +1,43 @@
+# Hardware profile: generic differential-drive robot via ros2_control
+# Swap hardware_plugin to your vendor SystemInterface pluginlib class when deploying.
+profile_name: real_generic_ros2_control
+mode: real
+ros_distro: jazzy
+use_sim_time: false
+use_ros2_control: true
+bag_storage: mcap
+rmw_implementation: rmw_cyclonedds_cpp
+
+robot:
+  name: patrol_bot
+  base_frame: base_footprint
+  odom_frame: odom
+  map_frame: map
+  robot_radius: 0.14
+  wheel_separation: 0.1078
+  wheel_radius: 0.03425
+  correct_factor_vx: 1.0
+  correct_factor_vth: 1.0
+
+ros2_control:
+  hardware_plugin: mock_components/GenericSystem
+  controller_manager_rate_hz: 50
+  joint_state_broadcaster: joint_state_broadcaster
+  diff_drive_controller: diff_drive_controller
+  use_stamped_vel: false
+
+safety:
+  max_linear_vel: 0.35
+  max_angular_vel: 1.20
+  auto_stop_on: true
+  auto_stop_timeout_sec: 0.5
+  min_obstacle_stop_dist: 0.22
+
+topics:
+  cmd_vel: /cmd_vel
+  odom: /odom
+  scan: /scan
+  imu: /imu
+  camera_image: /camera/image_raw
+  camera_info: /camera/camera_info
+  robot_status: /robot_status

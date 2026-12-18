@@ -1,0 +1,40 @@
+services:
+  patrol_bot_test:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: test
+    container_name: patrol_bot_test
+    stdin_open: true
+    tty: true
+    working_dir: /ros2_ws
+    environment:
+      - ROS_DOMAIN_ID=0
+      - RMW_IMPLEMENTATION=rmw_fastrtps_cpp
+    volumes:
+      - ..:/ros2_ws
+    command: >
+      bash -lc "source /opt/ros/jazzy/setup.bash &&
+      colcon build --symlink-install &&
+      source install/setup.bash &&
+      exec bash"
+
+  patrol_bot_full:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: full
+    container_name: patrol_bot_full
+    stdin_open: true
+    tty: true
+    working_dir: /ros2_ws
+    environment:
+      - ROS_DOMAIN_ID=0
+      - RMW_IMPLEMENTATION=rmw_fastrtps_cpp
+    volumes:
+      - ..:/ros2_ws
+    command: >
+      bash -lc "source /opt/ros/jazzy/setup.bash &&
+      colcon build --symlink-install &&
+      source install/setup.bash &&
+      exec bash"

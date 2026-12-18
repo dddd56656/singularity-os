@@ -1,0 +1,7 @@
+# Request operational mode change
+# Valid modes: idle | manual | teleop | patrolling | inspecting | visual_track | paused | emergency_stop | return_home
+string mode
+---
+bool success
+string current_mode
+string message

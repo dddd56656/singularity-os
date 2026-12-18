@@ -1,0 +1,70 @@
+replicaCount: 2
+
+image:
+  repository: harbor.internal.example/platform/singularity-os
+  tag: "1.0.0"
+  pullPolicy: IfNotPresent
+
+imagePullSecrets:
+  - name: harbor-pull-secret
+
+nameOverride: ""
+fullnameOverride: ""
+
+service:
+  type: ClusterIP
+  port: 80
+  targetPort: 8080
+
+env:
+  APP_ENV: "production"
+  APP_HOST: "0.0.0.0"
+  APP_PORT: "8080"
+  JWT_ISSUER: "singularity-os"
+  JWT_ACCESS_TTL_SECONDS: "900"
+  JWT_REFRESH_TTL_SECONDS: "604800"
+  SQLITE_DB_PATH: "/data/singularity.db"
+  OLLAMA_URL: "http://ollama.singularity-ai.svc.cluster.local:11434"
+  REDIS_ADDR: "redis.singularity-middleware.svc.cluster.local:6379"
+  KAFKA_BOOTSTRAP_SERVERS: "kafka.singularity-lakehouse.svc.cluster.local:9092"
+  CLICKHOUSE_ADDR: "clickhouse.singularity-lakehouse.svc.cluster.local:8123"
+  NEO4J_BOLT_URI: "bolt://neo4j.singularity-middleware.svc.cluster.local:7687"
+
+secretRef:
+  name: singularity-os-secret
+  jwtKey: jwt-secret
+  webhookKey: webhook-secret
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 10001
+  runAsGroup: 10001
+  fsGroup: 10001
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop:
+      - ALL
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 192Mi
+  limits:
+    cpu: 1000m
+    memory: 768Mi
+
+probes:
+  path: /health
+  initialDelaySeconds: 5
+  periodSeconds: 10
+  timeoutSeconds: 3
+  failureThreshold: 3
+
+nodeSelector: {}
+tolerations: []
+affinity: {}

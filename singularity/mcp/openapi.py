@@ -400,7 +400,19 @@ def build_openapi_spec(
                 "Query SCD2 state history, point-in-time snapshot, and invariant audit",
                 ["Lakehouse"],
                 parameters=[
-                    _query_param("table", {"type": "string", "default": "dim_truck_scd2"}),
+                    _query_param(
+                        "table",
+                        {
+                            "type": "string",
+                            "enum": [
+                                "dim_truck_scd2",
+                                "dim_shipment_scd2",
+                                "dim_entity_scd2",
+                            ],
+                            "default": "dim_truck_scd2",
+                        },
+                        description="SCD2 dimension table to query.",
+                    ),
                     _query_param("key", {"type": "string"}),
                     _query_param("at_ts", {"type": "string"}),
                 ],
@@ -588,14 +600,42 @@ def build_openapi_spec(
             "post": _op(
                 "Run English Tutor grammar diff and SM-2-lite vocabulary scheduling",
                 ["Brain"],
-                request_body=_json_body(
-                    {
-                        "text": {"type": "string"},
-                        "scenario": {"type": "string"},
-                        "review_word": {"type": "string"},
-                        "quality": {"type": "integer", "minimum": 0, "maximum": 5},
-                    }
-                ),
+                request_body={
+                    "required": True,
+                    "description": (
+                        "Either submit `text` for grammar feedback (`scenario` optional) "
+                        "or submit `review_word` for SM-2-lite review (`quality` 0-5 optional)."
+                    ),
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "oneOf": [
+                                    {
+                                        "type": "object",
+                                        "properties": {
+                                            "text": {"type": "string", "minLength": 1},
+                                            "scenario": {"type": "string", "default": "interview"},
+                                        },
+                                        "required": ["text"],
+                                    },
+                                    {
+                                        "type": "object",
+                                        "properties": {
+                                            "review_word": {"type": "string", "minLength": 1},
+                                            "quality": {
+                                                "type": "integer",
+                                                "minimum": 0,
+                                                "maximum": 5,
+                                                "default": 4,
+                                            },
+                                        },
+                                        "required": ["review_word"],
+                                    },
+                                ]
+                            }
+                        }
+                    },
+                },
                 responses={"200": _json_response("Grammar feedback and vocabulary book update")},
             ),
             "get": _op(

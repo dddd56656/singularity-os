@@ -16,6 +16,7 @@ from dataclasses import asdict, is_dataclass
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
+import math
 from pathlib import Path
 import time
 from typing import Any
@@ -138,6 +139,147 @@ _FALLBACK_MCP_TOOLS: tuple[dict[str, Any], ...] = (
     {"name": "sing_run_workflow", "description": "Execute a registered DAG workflow."},
     {"name": "sing_sentinel_latest", "description": "Retrieve latest GitHub/HN Sentinel diff reports."},
 )
+
+
+_ALLOWED_METHODS: dict[str, tuple[str, ...]] = {
+    "/": ("GET",),
+    "/index.html": ("GET",),
+    "/health": ("GET",),
+    "/metrics": ("GET",),
+    "/openapi.json": ("GET",),
+    "/api/overview": ("GET",),
+    "/api/auth/login": ("POST",),
+    "/api/auth/refresh": ("POST",),
+    "/api/auth/logout": ("POST",),
+    "/api/auth/me": ("GET",),
+    "/api/twin/state": ("GET",),
+    "/api/twin/inject": ("POST",),
+    "/api/twin/execute": ("POST",),
+    "/api/twin/replay": ("GET",),
+    "/api/twin/postmortem": ("GET",),
+    "/api/twin/pptx": ("GET",),
+    "/api/lakehouse/telemetry": ("GET", "POST"),
+    "/api/lakehouse/alerts": ("GET",),
+    "/api/lakehouse/orders": ("GET",),
+    "/api/lakehouse/outbox": ("GET",),
+    "/api/lakehouse/dlq/replay": ("POST",),
+    "/api/lakehouse/scd2": ("GET",),
+    "/api/lakehouse/gis/geojson": ("GET",),
+    "/api/lakehouse/gis/nearest": ("GET",),
+    "/api/lakehouse/saga/reserve": ("POST",),
+    "/api/lakehouse/inventory": ("GET",),
+    "/api/lakehouse/recommend": ("GET",),
+    "/api/lakehouse/recommend/eval": ("GET",),
+    "/api/brain/ingest": ("POST",),
+    "/api/brain/rag/query": ("POST",),
+    "/api/brain/rag/bench": ("GET",),
+    "/api/brain/kg": ("GET",),
+    "/api/brain/workflows": ("GET",),
+    "/api/brain/workflows/run": ("POST",),
+    "/api/brain/react/run": ("POST",),
+    "/api/brain/sentinel": ("GET", "POST"),
+    "/api/brain/tutor": ("GET", "POST"),
+    "/api/brain/presales": ("POST",),
+    "/api/brain/aftersales": ("POST",),
+    "/api/brain/vram": ("GET", "POST"),
+    "/api/brain/eval": ("GET", "POST"),
+    "/api/truth/audit": ("GET", "POST"),
+    "/api/truth/demo-honest": ("GET", "POST"),
+    "/api/truth/demo-slop": ("GET", "POST"),
+    "/api/truth/ledger": ("GET",),
+    "/api/truth/ledger/verify": ("GET",),
+    "/api/security/pii-scrub": ("POST",),
+    "/api/mcp/tools": ("GET",),
+    "/api/audit/logs": ("GET",),
+    "/api/nasa/apod": ("GET",),
+}
+
+_VALID_VRAM_METHODS = frozenset({"full_fp16", "lora_fp16", "qlora_4bit"})
+
+
+def _req_str(body: dict[str, Any], key: str, *, non_empty: bool = True, strip: bool = True) -> str:
+    if key not in body or body[key] is None:
+        raise ValueError(f"'{key}' is required")
+    val = body[key]
+    if not isinstance(val, str):
+        raise ValueError(f"'{key}' must be a string")
+    out = val.strip() if strip else val
+    if non_empty and not out:
+        raise ValueError(f"'{key}' must be a non-empty string")
+    return out
+
+
+def _opt_str(
+    body: dict[str, Any],
+    key: str,
+    *,
+    default: str | None = None,
+    non_empty: bool = False,
+    strip: bool = True,
+) -> str | None:
+    if key not in body or body[key] is None:
+        return default
+    val = body[key]
+    if not isinstance(val, str):
+        raise ValueError(f"'{key}' must be a string")
+    out = val.strip() if strip else val
+    if non_empty and not out:
+        raise ValueError(f"'{key}' must be a non-empty string")
+    return out
+
+
+def _req_int(
+    body: dict[str, Any],
+    key: str,
+    *,
+    default: int | None = None,
+    lo: int | None = None,
+    hi: int | None = None,
+) -> int:
+    if key not in body or body[key] is None:
+        if default is None:
+            raise ValueError(f"'{key}' is required")
+        return default
+    val = body[key]
+    if isinstance(val, bool) or not isinstance(val, int):
+        raise ValueError(f"'{key}' must be an integer")
+    if lo is not None and val < lo:
+        raise ValueError(f"'{key}' must be >= {lo}")
+    if hi is not None and val > hi:
+        raise ValueError(f"'{key}' must be <= {hi}")
+    return val
+
+
+def _opt_float(
+    body: dict[str, Any],
+    key: str,
+    *,
+    default: float = 0.0,
+    lo: float | None = None,
+    hi: float | None = None,
+) -> float:
+    if key not in body or body[key] is None:
+        return default
+    val = body[key]
+    if isinstance(val, bool) or not isinstance(val, (int, float)):
+        raise ValueError(f"'{key}' must be a number")
+    num = float(val)
+    if not math.isfinite(num):
+        raise ValueError(f"'{key}' must be finite")
+    if lo is not None and num < lo:
+        raise ValueError(f"'{key}' must be >= {lo}")
+    if hi is not None and num > hi:
+        raise ValueError(f"'{key}' must be <= {hi}")
+    return num
+
+
+def _req_bool(body: dict[str, Any], key: str, *, default: bool = False) -> bool:
+    if key not in body or body[key] is None:
+        return default
+    val = body[key]
+    if not isinstance(val, bool):
+        raise ValueError(f"'{key}' must be a boolean")
+    return val
 
 
 def _format_twin_state_for_ui(ctx: SingularityContext, at_tick: int | None = None) -> dict[str, Any]:
@@ -419,6 +561,18 @@ class SingularityRequestHandler(BaseHTTPRequestHandler):
     def do_POST(self) -> None:  # noqa: N802
         self._dispatch("POST")
 
+    def do_PUT(self) -> None:  # noqa: N802
+        self._dispatch("PUT")
+
+    def do_PATCH(self) -> None:  # noqa: N802
+        self._dispatch("PATCH")
+
+    def do_DELETE(self) -> None:  # noqa: N802
+        self._dispatch("DELETE")
+
+    def do_OPTIONS(self) -> None:  # noqa: N802
+        self._dispatch("OPTIONS")
+
     def _dispatch(self, method: str) -> None:
         t0 = time.perf_counter()
         self._resp_status = 500
@@ -442,6 +596,38 @@ class SingularityRequestHandler(BaseHTTPRequestHandler):
                 traceparent=traceparent,
                 trace_id=trace_id,
                 extra_headers={"Retry-After": ra_hdr},
+            )
+            return
+
+        allowed_methods = _ALLOWED_METHODS.get(path)
+        if allowed_methods is not None and method not in allowed_methods:
+            allow_hdr = ", ".join(allowed_methods)
+            if method == "OPTIONS":
+                self._send_bytes(
+                    HTTPStatus.NO_CONTENT,
+                    b"",
+                    "text/plain; charset=utf-8",
+                    traceparent=traceparent,
+                    extra_headers={"Allow": allow_hdr},
+                )
+            else:
+                self._send_error_json(
+                    HTTPStatus.METHOD_NOT_ALLOWED,
+                    "method_not_allowed",
+                    f"Method {method} not allowed for {path}",
+                    traceparent=traceparent,
+                    trace_id=trace_id,
+                    extra_headers={"Allow": allow_hdr},
+                )
+            dur = time.perf_counter() - t0
+            self.ctx.metrics.inc_counter(
+                "singularity_http_requests_total",
+                labels={"method": method, "route": path, "status": str(self._resp_status)},
+            )
+            self.ctx.metrics.observe_histogram(
+                "singularity_http_request_duration_seconds",
+                dur,
+                labels={"method": method, "route": path},
             )
             return
 
@@ -571,10 +757,13 @@ class SingularityRequestHandler(BaseHTTPRequestHandler):
         # --- Auth & RBAC ---
         if method == "POST" and path == "/api/auth/login":
             body = self._read_json()
-            username = str(body.get("username") or body.get("role") or "").strip()
-            password = str(body.get("password") or "")
+            raw_user = _opt_str(body, "username")
+            raw_role = _opt_str(body, "role")
+            raw_pass = _opt_str(body, "password")
+            username = (raw_user or raw_role or "").strip()
+            password = raw_pass or ""
             if not username or not password:
-                raise ValueError("username and password are required")
+                raise ValueError("username (or role) and password are required")
             pair = self.ctx.auth.authenticate(username, password)
             self._send_json(
                 HTTPStatus.OK,
@@ -592,9 +781,7 @@ class SingularityRequestHandler(BaseHTTPRequestHandler):
 
         if method == "POST" and path == "/api/auth/refresh":
             body = self._read_json()
-            rt = str(body.get("refresh_token") or "").strip()
-            if not rt:
-                raise ValueError("refresh_token is required")
+            rt = _req_str(body, "refresh_token", non_empty=True)
             pair = self.ctx.auth.rotate_refresh_token(rt)
             self._send_json(
                 HTTPStatus.OK,
@@ -639,8 +826,7 @@ class SingularityRequestHandler(BaseHTTPRequestHandler):
 
         # --- Physical Digital Twin & Chaos Engine ---
         if method == "GET" and path == "/api/twin/state":
-            at_raw = qget("at_tick")
-            at_tick = int(at_raw) if at_raw is not None else None
+            at_tick = qint("at_tick", 0, lo=0, hi=1_000_000) if qget("at_tick") is not None else None
             self._send_json(
                 HTTPStatus.OK,
                 _format_twin_state_for_ui(self.ctx, at_tick=at_tick),
@@ -651,13 +837,13 @@ class SingularityRequestHandler(BaseHTTPRequestHandler):
         if method == "POST" and path == "/api/twin/inject":
             claims = self._require_auth("twin:inject", trace_id=trace_id)
             body = self._read_json()
-            fault_type = str(body.get("fault_type") or "").strip()
-            if not fault_type:
-                raise ValueError("fault_type is required")
+            fault_type = _req_str(body, "fault_type", non_empty=True)
+            note = _opt_str(body, "note", default="", strip=False) or ""
+            auto_diag = _req_bool(body, "auto_diagnose", default=True)
             res = self.ctx.inject_and_diagnose(
                 fault_type,
-                note=str(body.get("note") or ""),
-                auto_diagnose=bool(body.get("auto_diagnose", True)),
+                note=note,
+                auto_diagnose=auto_diag,
                 trace_id=trace_id,
                 actor=str(claims.get("username") or "operator"),
             )
@@ -667,10 +853,10 @@ class SingularityRequestHandler(BaseHTTPRequestHandler):
         if method == "POST" and path == "/api/twin/execute":
             claims = self._require_auth("twin:write", trace_id=trace_id)
             body = self._read_json()
-            action_id = str(body.get("action_id") or "").strip()
-            incident_id = str(body.get("incident_id") or "").strip()
-            action_name = str(body.get("action") or "").strip()
-            approve = bool(body.get("approve", True))
+            action_id = _opt_str(body, "action_id", default="") or ""
+            incident_id = _opt_str(body, "incident_id", default="") or ""
+            action_name = _opt_str(body, "action", default="") or ""
+            approve = _req_bool(body, "approve", default=True)
             if action_id and (not incident_id or not action_name):
                 row = self.ctx.db.query_one(
                     "SELECT incident_id, action_type FROM remediation_actions WHERE action_id = ?",
@@ -759,17 +945,37 @@ class SingularityRequestHandler(BaseHTTPRequestHandler):
         if method == "POST" and path == "/api/lakehouse/telemetry":
             claims = self._require_auth("telemetry:ingest", trace_id=trace_id)
             body = self._read_json()
-            entity_id = str(body.get("entity_id") or body.get("asset_id") or body.get("truck_id") or "").strip()
+            entity_id = (
+                _opt_str(body, "entity_id")
+                or _opt_str(body, "asset_id")
+                or _opt_str(body, "truck_id")
+                or ""
+            )
             if not entity_id:
                 raise ValueError("entity_id is required")
+            ev_id = _opt_str(body, "event_id") or f"tel-{int(time.time() * 1000)}"
+            raw_ts = body.get("ts") if body.get("ts") is not None else body.get("event_time")
+            if raw_ts is None:
+                ev_time = time.time()
+            elif isinstance(raw_ts, bool) or not isinstance(raw_ts, (int, float)):
+                raise ValueError("'ts' must be a numeric epoch timestamp")
+            elif not math.isfinite(float(raw_ts)):
+                raise ValueError("'ts' must be finite")
+            else:
+                ev_time = float(raw_ts)
+            speed_val = (
+                _opt_float(body, "speed", lo=0.0, hi=500.0)
+                if "speed" in body
+                else _opt_float(body, "speed_kmh", default=0.0, lo=0.0, hi=500.0)
+            )
             ev = {
-                "event_id": str(body.get("event_id") or f"tel-{int(time.time() * 1000)}"),
+                "event_id": ev_id,
                 "asset_id": entity_id,
-                "event_time": float(body.get("ts") or body.get("event_time") or time.time()),
-                "speed": float(body.get("speed", body.get("speed_kmh", 0.0))),
-                "fuel_pct": float(body.get("fuel_pct", 80.0)),
-                "lat": float(body.get("lat", 31.23)),
-                "lon": float(body.get("lon", 121.47)),
+                "event_time": ev_time,
+                "speed": speed_val,
+                "fuel_pct": _opt_float(body, "fuel_pct", default=80.0, lo=0.0, hi=100.0),
+                "lat": _opt_float(body, "lat", default=31.23, lo=-90.0, hi=90.0),
+                "lon": _opt_float(body, "lon", default=121.47, lo=-180.0, hi=180.0),
             }
             res = self.ctx.lakehouse.ingest_telemetry(
                 [ev],
@@ -799,9 +1005,10 @@ class SingularityRequestHandler(BaseHTTPRequestHandler):
         if method == "POST" and path == "/api/lakehouse/dlq/replay":
             claims = self._require_auth("outbox:replay", trace_id=trace_id)
             body = self._read_json()
-            ev_id = body.get("event_id") or body.get("dlq_id")
+            _ = _req_int(body, "limit", default=20, lo=1, hi=100)
+            ev_id = _opt_str(body, "event_id") or _opt_str(body, "dlq_id")
             res = self.ctx.lakehouse.replay_dead_letter(
-                event_id=str(ev_id) if ev_id else None,
+                event_id=ev_id,
                 actor=str(claims.get("username") or "operator"),
             )
             self._send_json(HTTPStatus.OK, res, traceparent=traceparent)
@@ -860,27 +1067,33 @@ class SingularityRequestHandler(BaseHTTPRequestHandler):
         if method == "POST" and path == "/api/lakehouse/saga/reserve":
             claims = self._require_auth("saga:run", trace_id=trace_id)
             body = self._read_json()
-            sku = str(body.get("sku") or "FLASH-DEAL-SKU").strip()
-            threads = body.get("flash_sale_threads")
-            if threads is not None and int(threads) > 1:
-                t_cnt = max(2, min(int(threads), 50))
-                res = self.ctx.saga.run_flash_sale_race(
-                    sku=sku,
-                    initial_stock=int(body.get("initial_stock") or 5),
-                    threads=t_cnt,
-                    run_tag=f"http-{int(time.time() * 1000)}",
-                )
-                self._send_json(HTTPStatus.OK, res, traceparent=traceparent)
-                return
+            sku = _opt_str(body, "sku", default="FLASH-DEAL-SKU", non_empty=True) or "FLASH-DEAL-SKU"
+            if body.get("flash_sale_threads") is not None:
+                t_cnt = _req_int(body, "flash_sale_threads", lo=1, hi=50)
+                if t_cnt > 1:
+                    init_stock = _req_int(body, "initial_stock", default=5, lo=0, hi=1000)
+                    res = self.ctx.saga.run_flash_sale_race(
+                        sku=sku,
+                        initial_stock=init_stock,
+                        threads=t_cnt,
+                        run_tag=f"http-{int(time.time() * 1000)}",
+                    )
+                    self._send_json(HTTPStatus.OK, res, traceparent=traceparent)
+                    return
+            _ = _opt_str(body, "order_id")
+            qty = _req_int(body, "qty", default=1, lo=1, hi=1000)
+            sim_fail = (
+                _req_bool(body, "simulate_payment_failure", default=False)
+                if "simulate_payment_failure" in body
+                else _req_bool(body, "simulate_payment_fail", default=False)
+            )
             idem = self.headers.get("Idempotency-Key") or f"saga-{int(time.time() * 1000)}"
             res = self.ctx.saga.execute_order_saga(
                 idempotency_key=idem,
                 sku=sku,
-                qty=max(1, int(body.get("qty") or 1)),
+                qty=qty,
                 tenant_id=str(claims.get("tenant_id") or "default"),
-                simulate_payment_fail=bool(
-                    body.get("simulate_payment_failure", body.get("simulate_payment_fail", False))
-                ),
+                simulate_payment_fail=sim_fail,
                 actor=str(claims.get("username") or "saga-client"),
                 trace_id=trace_id,
             )
@@ -921,26 +1134,28 @@ class SingularityRequestHandler(BaseHTTPRequestHandler):
         if method == "POST" and path == "/api/brain/ingest":
             self._require_auth("brain:ingest", trace_id=trace_id)
             body = self._read_json()
-            text = str(body.get("text") or "")
+            text = _req_str(body, "text", non_empty=True, strip=False)
             if not text.strip():
-                raise ValueError("text is required")
+                raise ValueError("'text' must be a non-empty string")
+            src_name = _opt_str(body, "source_name", default="api_note.md", non_empty=True) or "api_note.md"
+            ver_tag = _opt_str(body, "version_tag", default="v1", non_empty=True) or "v1"
             res = self.ctx.knowledge.ingest_text(
                 text,
-                source_name=str(body.get("source_name") or "api_note.md"),
-                extra_metadata={"version_tag": str(body.get("version_tag") or "v1")},
+                source_name=src_name,
+                extra_metadata={"version_tag": ver_tag},
             )
             self._send_json(HTTPStatus.OK, res, traceparent=traceparent)
             return
 
         if method == "POST" and path == "/api/brain/rag/query":
             body = self._read_json()
-            q = str(body.get("query") or "").strip()
-            if not q:
-                raise ValueError("query is required")
+            q = _req_str(body, "query", non_empty=True)
+            top_k = _req_int(body, "top_k", default=4, lo=1, hi=20)
+            include_kg = _req_bool(body, "include_kg", default=True)
             res = self.ctx.knowledge.query(
                 q,
-                top_k=max(1, min(int(body.get("top_k") or 4), 20)),
-                include_kg=bool(body.get("include_kg", True)),
+                top_k=top_k,
+                include_kg=include_kg,
             )
             self._send_json(HTTPStatus.OK, res, traceparent=traceparent)
             return
@@ -1008,12 +1223,13 @@ class SingularityRequestHandler(BaseHTTPRequestHandler):
         if method == "POST" and path == "/api/brain/workflows/run":
             self._require_auth("brain:run", trace_id=trace_id)
             body = self._read_json()
-            wf_id = str(body.get("workflow_id") or "").strip()
-            if not wf_id:
-                raise ValueError("workflow_id is required")
+            wf_id = _req_str(body, "workflow_id", non_empty=True)
+            raw_inputs = body.get("inputs")
+            if raw_inputs is not None and not isinstance(raw_inputs, dict):
+                raise ValueError("'inputs' must be an object")
             res = self.ctx.orchestrator.run_workflow(
                 wf_id,
-                inputs=body.get("inputs") if isinstance(body.get("inputs"), dict) else {},
+                inputs=raw_inputs if isinstance(raw_inputs, dict) else {},
                 trigger="http",
                 trace_id=trace_id,
             )
@@ -1023,14 +1239,15 @@ class SingularityRequestHandler(BaseHTTPRequestHandler):
         if method == "POST" and path == "/api/brain/react/run":
             self._require_auth("brain:run", trace_id=trace_id)
             body = self._read_json()
-            goal = str(body.get("goal") or "").strip()
-            inc_id = body.get("incident_id")
+            goal = _opt_str(body, "goal", default="") or ""
+            inc_id = _opt_str(body, "incident_id")
             if not goal and not inc_id:
                 raise ValueError("goal or incident_id is required")
+            max_steps = _req_int(body, "max_steps", default=5, lo=1, hi=12)
             res = self.ctx.commander.run(
                 goal or f"Diagnose incident {inc_id}",
-                incident_id=str(inc_id) if inc_id else None,
-                max_steps=max(1, min(int(body.get("max_steps") or 5), 12)),
+                incident_id=inc_id,
+                max_steps=max_steps,
                 trace_id=trace_id,
             )
             self._send_json(HTTPStatus.OK, res, traceparent=traceparent)
@@ -1044,8 +1261,8 @@ class SingularityRequestHandler(BaseHTTPRequestHandler):
         if method == "POST" and path == "/api/brain/sentinel":
             self._require_auth("brain:run", trace_id=trace_id)
             body = self._read_json()
-            mode = str(body.get("mode") or "offline")
-            wave = str(body.get("wave") or "wave1")
+            mode = _opt_str(body, "mode", default="offline", non_empty=True) or "offline"
+            wave = _opt_str(body, "wave", default="wave1", non_empty=True) or "wave1"
             res = self.ctx.sentinel.run_cycle(mode=mode, wave=wave, send_real=False)
             self._send_json(HTTPStatus.OK, res, traceparent=traceparent)
             return
@@ -1067,37 +1284,41 @@ class SingularityRequestHandler(BaseHTTPRequestHandler):
 
         if method == "POST" and path == "/api/brain/tutor":
             body = self._read_json()
-            if body.get("review_word"):
-                res = self.ctx.agents.review_vocab(
-                    str(body["review_word"]), int(body.get("quality", 4))
+            review_word = _opt_str(body, "review_word")
+            text = _opt_str(body, "text") or _opt_str(body, "message")
+            scenario = _opt_str(body, "scenario", default="interview", non_empty=True) or "interview"
+            if review_word:
+                quality = (
+                    _req_int(body, "quality", lo=0, hi=5)
+                    if "quality" in body and body["quality"] is not None
+                    else _req_int(body, "grade", default=4, lo=0, hi=5)
                 )
+                res = self.ctx.agents.review_vocab(review_word, quality)
                 self._send_json(HTTPStatus.OK, res, traceparent=traceparent)
                 return
-            text = str(body.get("text") or "").strip()
             if not text:
-                raise ValueError("text or review_word is required")
-            res = self.ctx.agents.english_tutor(
-                text, scenario_id=str(body.get("scenario") or "interview")
-            )
+                raise ValueError("Either 'text' or 'review_word' is required")
+            res = self.ctx.agents.english_tutor(text, scenario_id=scenario)
             self._send_json(HTTPStatus.OK, res, traceparent=traceparent)
             return
 
         if method == "POST" and path == "/api/brain/presales":
             body = self._read_json()
-            q = str(body.get("query") or "").strip()
-            if not q:
-                raise ValueError("query is required")
+            q = _req_str(body, "query", non_empty=True)
             self._send_json(HTTPStatus.OK, self.ctx.agents.ecommerce_presales(q), traceparent=traceparent)
             return
 
         if method == "POST" and path == "/api/brain/aftersales":
             body = self._read_json()
-            msg = str(body.get("message") or "").strip()
-            if not msg:
-                raise ValueError("message is required")
+            msg = _req_str(body, "message", non_empty=True)
+            order_id = _opt_str(body, "order_id")
+            _ = _opt_str(body, "issue")
+            _ = _opt_str(body, "text")
+            sku_val = _opt_str(body, "sku") or order_id
+            image_ref = _opt_str(body, "image_ref")
             self._send_json(
                 HTTPStatus.OK,
-                self.ctx.agents.ecommerce_aftersales(msg, sku=body.get("order_id")),
+                self.ctx.agents.ecommerce_aftersales(msg, sku=sku_val, image_ref=image_ref),
                 traceparent=traceparent,
             )
             return
@@ -1105,14 +1326,18 @@ class SingularityRequestHandler(BaseHTTPRequestHandler):
         if method in ("GET", "POST") and path == "/api/brain/vram":
             if method == "POST":
                 body = self._read_json()
-                model = str(body.get("model") or "7B")
-                m_name = str(body.get("method") or "qlora_4bit")
-                ctx_len = int(body.get("context_len") or 2048)
-                bs = int(body.get("batch_size") or 2)
-                quant = str(body.get("quant") or "q4_k_m")
+                model = _opt_str(body, "model", default="7B", non_empty=True) or "7B"
+                m_name = _opt_str(body, "method", default="qlora_4bit", non_empty=True) or "qlora_4bit"
+                if m_name not in _VALID_VRAM_METHODS:
+                    raise ValueError(f"'method' must be one of {sorted(_VALID_VRAM_METHODS)}")
+                ctx_len = _req_int(body, "context_len", default=2048, lo=128, hi=131_072)
+                bs = _req_int(body, "batch_size", default=2, lo=1, hi=128)
+                quant = _opt_str(body, "quant", default="q4_k_m", non_empty=True) or "q4_k_m"
             else:
                 model = str(qget("model", "7B"))
                 m_name = str(qget("method", "qlora_4bit"))
+                if m_name not in _VALID_VRAM_METHODS:
+                    raise ValueError(f"'method' must be one of {sorted(_VALID_VRAM_METHODS)}")
                 ctx_len = qint("context_len", 2048, lo=128, hi=131_072)
                 bs = qint("batch_size", 2, lo=1, hi=128)
                 quant = str(qget("quant", "q4_k_m"))
@@ -1140,6 +1365,11 @@ class SingularityRequestHandler(BaseHTTPRequestHandler):
             return
 
         if method == "POST" and path == "/api/brain/eval":
+            body = self._read_json()
+            raw_cases = body.get("cases")
+            if raw_cases is not None:
+                if not isinstance(raw_cases, list) or not all(isinstance(c, dict) for c in raw_cases):
+                    raise ValueError("'cases' must be a list of objects")
             res = self.ctx.router.run_eval(trace_id=trace_id)
             self._send_json(HTTPStatus.OK, res, traceparent=traceparent)
             return
@@ -1148,8 +1378,16 @@ class SingularityRequestHandler(BaseHTTPRequestHandler):
         if method in ("GET", "POST") and path == "/api/truth/audit":
             if method == "POST":
                 body = self._read_json()
-                if body.get("mode") == "bundle" and isinstance(body.get("manifest"), dict):
-                    rep = self.ctx.truth_gate.run_inline(body["manifest"])
+                mode = _opt_str(body, "mode", default="self_certify", non_empty=True) or "self_certify"
+                if mode not in ("self_certify", "bundle"):
+                    raise ValueError("'mode' must be 'self_certify' or 'bundle'")
+                raw_manifest = body.get("manifest")
+                if raw_manifest is not None and not isinstance(raw_manifest, dict):
+                    raise ValueError("'manifest' must be an object")
+                if mode == "bundle":
+                    if not isinstance(raw_manifest, dict):
+                        raise ValueError("'manifest' object is required when mode='bundle'")
+                    rep = self.ctx.truth_gate.run_inline(raw_manifest)
                     self._send_json(
                         HTTPStatus.OK, _format_truth_report(rep, sample_kind="custom"), traceparent=traceparent
                     )
@@ -1196,7 +1434,8 @@ class SingularityRequestHandler(BaseHTTPRequestHandler):
         # --- Security, MCP, Audit & 知远 APOD ---
         if method == "POST" and path == "/api/security/pii-scrub":
             body = self._read_json()
-            text = str(body.get("text") or "")
+            text = _req_str(body, "text", non_empty=False, strip=False)
+            _ = _req_bool(body, "reversible", default=False)
             res = self.ctx.pii_scrubber.scrub(text)
             self.ctx.record_pii_redactions(res.counts)
             self._send_json(

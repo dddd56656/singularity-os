@@ -33,6 +33,7 @@ import unicodedata
 import urllib.request
 import uuid
 import xml.etree.ElementTree as ET
+import zlib
 
 from singularity.kernel.db import SingularityDB
 from singularity.kernel.pii_guard import scrub_pii
@@ -320,6 +321,222 @@ def create_synthetic_pdf(
     return out
 
 
+_PDF_OBJ_RE = re.compile(rb"(\d+)\s+\d+\s+obj\b(.*?)endobj", re.DOTALL)
+_PDF_STREAM_RE = re.compile(rb"stream\r?\n(.*?)\r?\n?endstream", re.DOTALL)
+_PDF_REF_RE = re.compile(rb"(\d+)\s+\d+\s+R\b")
+
+
+def _pdf_unescape_bytes(raw: bytes) -> str:
+    """Decode a PDF literal string body (without outer parens) into Unicode text."""
+    out = bytearray()
+    i = 0
+    n = len(raw)
+    escapes = {
+        ord("n"): ord("\n"),
+        ord("r"): ord("\r"),
+        ord("t"): ord("\t"),
+        ord("b"): ord("\b"),
+        ord("f"): ord("\f"),
+        ord("("): ord("("),
+        ord(")"): ord(")"),
+        ord("\\"): ord("\\"),
+    }
+    while i < n:
+        ch = raw[i]
+        if ch == ord("\\") and i + 1 < n:
+            nxt = raw[i + 1]
+            if nxt in escapes:
+                out.append(escapes[nxt])
+                i += 2
+                continue
+            if nxt in (ord("\r"), ord("\n")):
+                i += 2
+                if nxt == ord("\r") and i < n and raw[i] == ord("\n"):
+                    i += 1
+                continue
+            if ord("0") <= nxt <= ord("7"):
+                oct_digits = bytes([nxt])
+                j = i + 2
+                while j < n and len(oct_digits) < 3 and ord("0") <= raw[j] <= ord("7"):
+                    oct_digits += bytes([raw[j]])
+                    j += 1
+                out.append(int(oct_digits, 8) & 0xFF)
+                i = j
+                continue
+            out.append(nxt)
+            i += 2
+            continue
+        out.append(ch)
+        i += 1
+    if out.startswith(b"\xfe\xff"):
+        return out[2:].decode("utf-16-be", errors="replace")
+    return out.decode("latin-1", errors="replace")
+
+
+def _read_pdf_literal(buf: bytes, start: int) -> tuple[str, int]:
+    """Read a balanced PDF literal string starting at ``buf[start] == '('``."""
+    depth = 1
+    i = start + 1
+    n = len(buf)
+    body = bytearray()
+    while i < n and depth > 0:
+        b = buf[i]
+        if b == ord("\\") and i + 1 < n:
+            body.append(b)
+            body.append(buf[i + 1])
+            i += 2
+            continue
+        if b == ord("("):
+            depth += 1
+            body.append(b)
+        elif b == ord(")"):
+            depth -= 1
+            if depth > 0:
+                body.append(b)
+        else:
+            body.append(b)
+        i += 1
+    return _pdf_unescape_bytes(bytes(body)), i
+
+
+def _extract_pdf_stream_text(stream_data: bytes) -> str:
+    """Extract text operators (``Tj``, ``TJ``, ``'``, ``\"``, ``T*``) from a PDF content stream."""
+    lines: list[str] = []
+    cur: list[str] = []
+    pending_strings: list[str] = []
+
+    def _flush() -> None:
+        if cur:
+            text = "".join(cur).strip()
+            if text:
+                lines.append(text)
+            cur.clear()
+
+    i = 0
+    n = len(stream_data)
+    while i < n:
+        ch = stream_data[i]
+        if ch == ord("("):
+            val, i = _read_pdf_literal(stream_data, i)
+            pending_strings.append(val)
+            continue
+        if ch == ord("["):
+            arr_strs: list[str] = []
+            i += 1
+            while i < n and stream_data[i] != ord("]"):
+                if stream_data[i] == ord("("):
+                    val, i = _read_pdf_literal(stream_data, i)
+                    arr_strs.append(val)
+                else:
+                    i += 1
+            if i < n:
+                i += 1
+            pending_strings.append("".join(arr_strs))
+            continue
+        if ch in (ord("T"), ord("E"), ord("'"), ord('"')):
+            if stream_data[i : i + 2] == b"T*":
+                _flush()
+                i += 2
+                continue
+            if stream_data[i : i + 2] in (b"Tj", b"TJ"):
+                if pending_strings:
+                    cur.append(pending_strings.pop())
+                i += 2
+                continue
+            if stream_data[i : i + 2] in (b"Td", b"TD"):
+                # Only treat as line break when preceded by a non-zero vertical shift or existing text
+                if cur:
+                    _flush()
+                i += 2
+                continue
+            if stream_data[i : i + 2] == b"ET":
+                _flush()
+                i += 2
+                continue
+            if ch in (ord("'"), ord('"')):
+                _flush()
+                if pending_strings:
+                    cur.append(pending_strings.pop())
+                i += 1
+                continue
+        i += 1
+    _flush()
+    return "\n".join(lines).strip()
+
+
+def _extract_pdf_stdlib_fallback(pdf_path: Path) -> tuple[str, list[str]]:
+    """Pure-stdlib PDF 1.4 text fallback (uncompressed or FlateDecode text streams)."""
+    raw = pdf_path.read_bytes()
+    objs: dict[int, bytes] = {int(m.group(1)): m.group(2) for m in _PDF_OBJ_RE.finditer(raw)}
+
+    title = pdf_path.stem
+    for body in objs.values():
+        t_pos = body.find(b"/Title")
+        if t_pos != -1:
+            p_pos = body.find(b"(", t_pos)
+            if p_pos != -1:
+                parsed, _ = _read_pdf_literal(body, p_pos)
+                if parsed.strip():
+                    title = parsed.strip()
+                    break
+
+    def _collect_pages(obj_id: int, seen: set[int]) -> list[int]:
+        if obj_id in seen or obj_id not in objs:
+            return []
+        seen.add(obj_id)
+        body = objs[obj_id]
+        if re.search(rb"/Type\s*/Pages\b", body):
+            kids_m = re.search(rb"/Kids\s*\[([^\]]*)\]", body, re.DOTALL)
+            if kids_m:
+                out: list[int] = []
+                for ref_m in _PDF_REF_RE.finditer(kids_m.group(1)):
+                    out.extend(_collect_pages(int(ref_m.group(1)), seen))
+                return out
+        if re.search(rb"/Type\s*/Page(?!s)\b", body):
+            return [obj_id]
+        return []
+
+    page_ids: list[int] = []
+    for oid, body in sorted(objs.items()):
+        if re.search(rb"/Type\s*/Catalog\b", body):
+            p_m = re.search(rb"/Pages\s+(\d+)\s+\d+\s+R\b", body)
+            if p_m:
+                page_ids = _collect_pages(int(p_m.group(1)), set())
+                break
+    if not page_ids:
+        page_ids = [oid for oid, body in sorted(objs.items()) if re.search(rb"/Type\s*/Page(?!s)\b", body)]
+
+    page_texts: list[str] = []
+    for pid in page_ids:
+        body = objs.get(pid, b"")
+        content_refs: list[int] = []
+        arr_m = re.search(rb"/Contents\s*\[([^\]]*)\]", body, re.DOTALL)
+        if arr_m:
+            content_refs = [int(r.group(1)) for r in _PDF_REF_RE.finditer(arr_m.group(1))]
+        else:
+            one_m = re.search(rb"/Contents\s+(\d+)\s+\d+\s+R\b", body)
+            if one_m:
+                content_refs = [int(one_m.group(1))]
+        parts: list[str] = []
+        for cid in content_refs:
+            c_body = objs.get(cid, b"")
+            sm = _PDF_STREAM_RE.search(c_body)
+            if not sm:
+                continue
+            data = sm.group(1)
+            if b"/FlateDecode" in c_body[: sm.start()]:
+                try:
+                    data = zlib.decompress(data)
+                except zlib.error:
+                    continue
+            txt = _extract_pdf_stream_text(data)
+            if txt:
+                parts.append(txt)
+        page_texts.append("\n".join(parts).strip())
+
+    return title, page_texts
+
+
 def extract_pdf_document(
     pdf_path: str | Path,
     *,
@@ -327,7 +544,7 @@ def extract_pdf_document(
     ocr_adapter: OCRAdapter | None = None,
     cache_dir: str | Path | None = None,
 ) -> dict[str, Any]:
-    """Extract PDF pages with optional ``pypdf``, low-text page detection, and OCR fallback."""
+    """Extract PDF pages with ``pypdf`` when installed, or stdlib PDF 1.4 text fallback."""
     source = Path(pdf_path)
     if not source.exists():
         raise FileNotFoundError(f"PDF file not found: {source}")
@@ -339,32 +556,46 @@ def extract_pdf_document(
         cached["cache_hit"] = True
         return cached
 
+    t0 = time.perf_counter()
     try:
         from pypdf import PdfReader
-    except ImportError as exc:
-        raise RuntimeError("pypdf is required for PDF extraction (pip install pypdf).") from exc
-
-    t0 = time.perf_counter()
-    reader = PdfReader(str(source))
-    meta_title = str(reader.metadata.title).strip() if (reader.metadata and getattr(reader.metadata, "title", None)) else ""
-    title = meta_title or source.stem
+    except ImportError:
+        PdfReader = None  # type: ignore[assignment]
 
     pages: list[dict[str, Any]] = []
     low_text_pages: list[int] = []
     image_count = 0
-    md_sections: list[str] = [f"# {title}"]
     raw_sections: list[str] = []
 
-    for page_idx, page in enumerate(reader.pages, start=1):
-        try:
-            raw_text = (page.extract_text() or "").replace("\r\n", "\n").replace("\r", "\n").strip()
-        except Exception:
-            raw_text = ""
+    if PdfReader is not None:
+        extractor_name = "pypdf"
+        reader = PdfReader(str(source))
+        meta_title = (
+            str(reader.metadata.title).strip()
+            if (reader.metadata and getattr(reader.metadata, "title", None))
+            else ""
+        )
+        title = meta_title or source.stem
+        md_sections: list[str] = [f"# {title}"]
+        page_iter: list[tuple[str, list[Any]]] = []
+        for page in reader.pages:
+            try:
+                raw_text = (page.extract_text() or "").replace("\r\n", "\n").replace("\r", "\n").strip()
+            except Exception:
+                raw_text = ""
+            try:
+                images = list(getattr(page, "images", []) or [])
+            except Exception:
+                images = []
+            page_iter.append((raw_text, images))
+    else:
+        extractor_name = "stdlib_pdf14_fallback"
+        title, fb_texts = _extract_pdf_stdlib_fallback(source)
+        md_sections = [f"# {title}"]
+        page_iter = [(txt.replace("\r\n", "\n").replace("\r", "\n").strip(), []) for txt in fb_texts]
+
+    for page_idx, (raw_text, images) in enumerate(page_iter, start=1):
         non_ws = len(_WS_RE.sub("", raw_text))
-        try:
-            images = list(getattr(page, "images", []) or [])
-        except Exception:
-            images = []
         image_count += len(images)
         is_low_text = non_ws < low_text_threshold
         ocr_applied = False
@@ -398,6 +629,7 @@ def extract_pdf_document(
         "source_name": source.name,
         "title": title,
         "sha256": sha,
+        "extractor": extractor_name,
         "page_count": len(pages),
         "chars_total": sum(p["char_count"] for p in pages),
         "low_text_pages": low_text_pages,

@@ -414,7 +414,15 @@ def build_openapi_spec(
                         description="SCD2 dimension table to query.",
                     ),
                     _query_param("key", {"type": "string"}),
-                    _query_param("at_ts", {"type": "string"}),
+                    _query_param(
+                        "at_ts",
+                        {
+                            "type": "string",
+                            "format": "date-time",
+                            "example": "2026-12-01T00:00:00Z",
+                        },
+                        description="Optional ISO-8601 UTC timestamp for point-in-time SCD2 lookup.",
+                    ),
                 ],
                 responses={"200": _json_response("SCD2 rows and audit result")},
             ),

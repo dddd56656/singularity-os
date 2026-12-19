@@ -53,7 +53,7 @@ from singularity.truth import (
     TruthGate,
     self_certify_snapshot,
 )
-from singularity.twin import FacilityTwin
+from singularity.twin import FacilityTwin, generate_postmortem_md
 
 DEFAULT_SANDBOX_USERS: tuple[tuple[str, str, str, str, tuple[str, ...]], ...] = (
     ("platform_admin", "AdminDemo#2026!", "tenant_a", "platform", ("platform_admin",)),
@@ -371,9 +371,14 @@ class SingularityContext:
         *,
         rewind_tick: int = 0,
         baseline_policy: str = "all_guardrails_off",
+        replay: dict[str, Any] | None = None,
     ) -> tuple[bytes, dict[str, Any]]:
         """Generate ECMA-376 OpenXML ``.pptx`` postmortem deck and validate archive."""
-        replay = self.twin.replay(rewind_tick=rewind_tick, baseline_policy=baseline_policy)
+        replay_res = (
+            replay
+            if replay is not None
+            else self.twin.replay(rewind_tick=rewind_tick, baseline_policy=baseline_policy)
+        )
         scd2_rep = self.twin.scd2.audit().to_dict()
         incidents = self.db.query_all(
             "SELECT incident_id, fault_type, severity, status, title, scrubbed_detail, original_tick "
@@ -384,7 +389,7 @@ class SingularityContext:
             run_id=self.twin.run_id,
             incidents=incidents,
             diagnoses=list(self._diagnosis_cache.values()),
-            replay_summary=replay,
+            replay_summary=replay_res,
             truth_cert={"ledger_verify": self.ledger.verify_chain(), "scd2_audit": scd2_rep},
             include_renders=True,
         )
@@ -428,8 +433,17 @@ class SingularityContext:
     def self_certify(self, *, stamp_ledger: bool = True) -> SelfCertificate:
         """Build a live Singularity OS snapshot and run 9-check cryptographic self-certification."""
         twin_state = self.twin.state()
-        postmortem = self.twin.postmortem_md()
-        pptx_bytes, _ = self.build_postmortem_pptx()
+        replay = self.twin.replay()
+        entity_raw_audit = self.twin.scd2.audit().to_dict()
+        postmortem = generate_postmortem_md(
+            self.db,
+            replay_result=replay,
+            scd2_audit=entity_raw_audit,
+            circuit_state={"name": self.breaker.name, "state": self.breaker.state},
+            run_id=self.twin.run_id,
+            scrubber=self.pii_scrubber,
+        )
+        pptx_bytes, _ = self.build_postmortem_pptx(replay=replay)
         scd2_audit = self.lakehouse.audit_scd2()
         rec_eval = self.get_rec_eval(k=5)
         react_rows = self.db.query_all(

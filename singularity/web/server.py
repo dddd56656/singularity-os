@@ -30,6 +30,7 @@ from singularity.brain import (
     render_triples_graphml,
 )
 from singularity.kernel import (
+    ALL_ROLES,
     AuthError,
     AuthenticationError,
     AuthorizationError,
@@ -760,10 +761,15 @@ class SingularityRequestHandler(BaseHTTPRequestHandler):
             raw_user = _opt_str(body, "username")
             raw_role = _opt_str(body, "role")
             raw_pass = _opt_str(body, "password")
-            username = (raw_user or raw_role or "").strip()
+            if raw_user and raw_user.strip():
+                username = raw_user.strip()
+            elif raw_role and raw_role.strip() in ALL_ROLES:
+                username = raw_role.strip()
+            else:
+                raise ValueError("'username' is required (or specify a valid 'role')")
             password = raw_pass or ""
-            if not username or not password:
-                raise ValueError("username (or role) and password are required")
+            if not password:
+                raise ValueError("'password' is required")
             pair = self.ctx.auth.authenticate(username, password)
             self._send_json(
                 HTTPStatus.OK,
